@@ -7,7 +7,12 @@ from src.config import NUM_CLASSES, SHORT_NAMES
 
 
 def _save(fig, path):
-    if path is not None:
+    """Charts go to PNG; grids of galaxy photos go to JPEG, which is ~10x smaller for them."""
+    if path is None:
+        return
+    if str(path).lower().endswith(".jpg"):
+        fig.savefig(path, dpi=110, bbox_inches="tight", pil_kwargs={"quality": 90})
+    else:
         fig.savefig(path, dpi=150, bbox_inches="tight")
 
 
