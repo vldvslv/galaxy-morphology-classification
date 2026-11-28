@@ -124,9 +124,11 @@ def angular_separation_arcsec(ra1, dec1, ra2, dec2):
 def positional_duplicate_pairs(ra, dec, radius_arcsec):
     """Pairs (i, j), i < j, of catalogue entries closer than `radius_arcsec` on the sky.
 
-    Two different entries this close to each other are the same galaxy cut out
-    twice. The search sorts by declination, so only neighbours inside the
-    declination window are compared.
+    A Galaxy10 cut-out is 256 px * 0.262 arcsec/px = 67 arcsec wide, so two
+    entries closer than that show overlapping parts of the sky (the same
+    galaxy, or two neighbours that appear in each other's image). The search
+    sorts by declination, so only neighbours inside the declination window
+    are compared.
     """
     ra = np.asarray(ra, dtype=np.float64)
     dec = np.asarray(dec, dtype=np.float64)
@@ -167,7 +169,7 @@ def group_pairs(n_items, pairs):
 
 
 def deduplicate(labels, groups):
-    """Decide which indices to keep given groups of duplicates.
+    """Decide which indices to keep given groups of identical images.
 
     - all copies have the same label: keep the first copy, drop the rest;
     - copies disagree on the label: drop the whole group, because we cannot
@@ -211,6 +213,32 @@ def stratified_split(indices, labels, ratios=SPLIT_RATIOS, seed=SEED):
         rest_idx, test_size=val_ratio / (train_ratio + val_ratio),
         stratify=labels[rest_idx], random_state=seed)
     return np.sort(train_idx), np.sort(val_idx), np.sort(test_idx)
+
+
+def stratified_group_split(indices, labels, groups, ratios=SPLIT_RATIOS, seed=SEED):
+    """Like `stratified_split`, but all members of a group end up in the same part.
+
+    Used for neighbouring galaxies whose cut-outs overlap: one representative
+    (the smallest index) of each group is split with `stratified_split`, and
+    the other members follow their representative. Images outside any group
+    are their own representative, so for them this is a plain stratified split.
+    """
+    indices = np.asarray(indices)
+    index_set = set(indices.tolist())
+    representative = {int(i): int(i) for i in indices}
+    for group in groups:
+        members = [i for i in group if i in index_set]
+        if len(members) > 1:
+            for m in members:
+                representative[m] = members[0]
+
+    reps = np.array(sorted(set(representative.values())), dtype=np.int64)
+    parts = stratified_split(reps, labels, ratios, seed)
+    part_of = {int(r): k for k, part in enumerate(parts) for r in part}
+    result = [[], [], []]
+    for i in indices:
+        result[part_of[representative[int(i)]]].append(int(i))
+    return tuple(np.array(sorted(p), dtype=np.int64) for p in result)
 
 
 def save_splits(path, train_idx, val_idx, test_idx, dropped_idx, dataset_sha256, seed=SEED):
