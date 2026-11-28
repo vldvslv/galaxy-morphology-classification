@@ -6,16 +6,12 @@ seconds and do not need the trained model or the ImageNet weights. The last
 test loads the trained model from models/ if it is present.
 """
 
-from pathlib import Path
-
 import numpy as np
 import pytest
 from PIL import Image
 
-from src.config import CLASS_NAMES, INPUT_SHAPE, NUM_CLASSES
+from src.config import CLASS_NAMES, INPUT_SHAPE, MODELS_DIR, NUM_CLASSES
 from src.predict import MIN_IMAGE_SIDE, load_model, predict_image, preprocess_image
-
-MODELS_DIR = Path(__file__).resolve().parents[1] / "models"
 
 
 @pytest.fixture(scope="module")
@@ -47,7 +43,8 @@ def test_preprocess_shape_and_range():
     batch = preprocess_image(random_image())
     assert batch.shape == (1, *INPUT_SHAPE)
     assert batch.dtype == np.float32
-    assert 0.0 <= batch.min() and batch.max() <= 255.0
+    # Antialiased resizing can overshoot 255 by a tiny amount.
+    assert -1e-3 <= batch.min() and batch.max() <= 255.0 + 1e-3
 
 
 def test_output_structure(tiny_model):

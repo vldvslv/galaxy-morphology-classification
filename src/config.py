@@ -42,7 +42,6 @@ DATASET_URLS = (
 )
 DATASET_FILENAME = "Galaxy10_DECals.h5"
 DATASET_SHA256 = "19aefc477c41bb7f77ff07599a6b82a038dc042f889a111b0d4d98bb755c1571"
-DATASET_NUM_IMAGES = 17736
 
 # Images are stored as 256x256 RGB uint8 and resized to the ImageNet input size.
 IMG_SIZE = (224, 224)
