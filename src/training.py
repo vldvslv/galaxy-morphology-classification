@@ -49,14 +49,6 @@ def compile_model(model, learning_rate):
     )
 
 
-class LearningRateLogger(keras.callbacks.Callback):
-    """Adds the current learning rate to the epoch logs (saved by CSVLogger)."""
-
-    def on_epoch_end(self, epoch, logs=None):
-        if logs is not None:
-            logs["lr"] = float(keras.ops.convert_to_numpy(self.model.optimizer.learning_rate))
-
-
 def stage_paths(ckpt_dir, arch, stage):
     """File names used for one training stage inside the checkpoint folder."""
     ckpt_dir = Path(ckpt_dir)
@@ -110,9 +102,9 @@ def train_stage(model, train_ds, val_ds, *, arch, stage, ckpt_dir, epochs,
             best_so_far = float(previous["val_loss"].min())
 
     callbacks = [
-        LearningRateLogger(),
         keras.callbacks.EarlyStopping(
             monitor="val_loss", patience=patience, restore_best_weights=True, verbose=1),
+        # Also writes the current "learning_rate" into the epoch logs.
         keras.callbacks.ReduceLROnPlateau(
             monitor="val_loss", factor=0.5, patience=lr_patience, min_lr=min_lr, verbose=1),
         keras.callbacks.ModelCheckpoint(

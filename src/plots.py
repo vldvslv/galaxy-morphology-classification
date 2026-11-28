@@ -61,7 +61,7 @@ def plot_history(log, stage_boundary=None, title="", path=None):
     """Accuracy, loss and learning rate per epoch over both training stages.
 
     `log` is the concatenated CSVLogger table (columns accuracy, val_accuracy,
-    loss, val_loss, lr). A dotted line marks where fine-tuning started and a
+    loss, val_loss, learning_rate). A dotted line marks where fine-tuning started and a
     star the epoch with the lowest validation loss (the one that was kept).
     """
     epochs = log["epoch"].to_numpy() + 1
@@ -75,7 +75,7 @@ def plot_history(log, stage_boundary=None, title="", path=None):
                 label=f"best epoch ({epochs[best]})")
         ax.set_xlabel("Epoch")
         ax.set_title(metric.capitalize())
-    axes[2].plot(epochs, log["lr"], color="tab:green")
+    axes[2].plot(epochs, log["learning_rate"], color="tab:green")
     axes[2].set_yscale("log")
     axes[2].set_xlabel("Epoch")
     axes[2].set_title("Learning rate")
