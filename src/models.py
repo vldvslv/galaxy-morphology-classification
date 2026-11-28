@@ -8,9 +8,9 @@ from src.config import INPUT_SHAPE, NUM_CLASSES, SEED
 ARCHITECTURES = ("mobilenetv2", "vgg16")
 
 # Name of the first base layer that becomes trainable in fine-tuning (stage 2).
-# MobileNetV2: the last ~55 layers (blocks 12-16 and the final 1x1 conv),
-#              the same cut point as in the Keras transfer-learning guide.
-# VGG16:       only the last convolutional block (block5_conv1..3).
+# MobileNetV2: layer 107 of 154 onwards, i.e. blocks 12-16 and the final 1x1
+#              conv (16 layers with weights, 1.78 M parameters without BatchNorm).
+# VGG16:       only the last convolutional block (block5_conv1..3, 7.08 M parameters).
 FINE_TUNE_FROM = {
     "mobilenetv2": "block_12_expand",
     "vgg16": "block5_conv1",
