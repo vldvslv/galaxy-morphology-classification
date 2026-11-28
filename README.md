@@ -38,8 +38,8 @@ labelled by Galaxy Zoo DECaLS volunteers. The file is 2.7 GB and is **not** stor
 - 60 groups of pixel-identical images were found (61 extra copies). In **every** group the copies have
   different labels, so the correct class is unknown; all 121 images of these groups were removed.
 - 153 groups of neighbouring entries closer than 60 arcsec (about one cut-out width, 308 images) show
-  overlapping parts of the sky. They were kept, but each group is placed in a single split, so no
-  overlapping picture appears in both training and test data.
+  overlapping parts of the sky. They were kept, but each group is placed in a single split, so strongly
+  overlapping pictures never appear in both training and test data.
 - Split 70 / 15 / 15, stratified by class, seed 42: **train 12,330 / validation 2,645 / test 2,640**.
   The indices are saved in `data/splits/splits_seed42.npz`, so the split is exactly reproducible.
 
@@ -80,7 +80,7 @@ Both models were evaluated once on the same held-out test set (2,640 images).
 | parameters, total | 2,270,794 | 14,719,818 |
 | trainable parameters, stage 1 / stage 2 | 12,810 / 1,791,946 | 5,130 / 7,084,554 |
 | model file (`.keras`, no optimizer) | 9.7 MB | 59.0 MB |
-| CPU time per image (Colab, 2 cores) | 209 ms | 345 ms |
+| CPU time per image (Colab, 2 cores) | 208 ms | 349 ms |
 | epochs, stage 1 + stage 2 | 10 + 28 | 13 + 30 |
 
 - Fine-tuning matters: with a frozen backbone both models reach only about 51–52 % validation accuracy;
@@ -128,7 +128,7 @@ All figures are in `reports/figures/`; the numbers are in `reports/*_test_metric
 
 ## Installation
 
-Python 3.11 or newer. The notebooks were run on Google Colab (Python 3.13, TensorFlow 2.21, Keras 3.13, T4 GPU).
+Python 3.13 is recommended: the pinned versions are the ones of the Google Colab runtime the notebooks were run on (Python 3.13, TensorFlow 2.21, Keras 3.13, T4 GPU).
 
 ```bash
 git clone https://github.com/vldvslv/galaxy-morphology-classification.git
@@ -202,6 +202,8 @@ Coming next.
 - **Only Galaxy10-like images.** The model was trained on 256×256 DESI Legacy Surveys cut-outs with the
   galaxy in the centre. Photos from other telescopes, other colour mappings, screenshots or non-galaxy
   images will still get one of the ten classes; low confidence is the only warning sign.
+- **Neighbour grouping stops at 60 arcsec.** A cut-out is 67 arcsec wide, so the few pairs 60–67 arcsec
+  apart overlap by a thin edge and may still land in different splits.
 - **Ten fixed classes.** There is no "other" or "not a galaxy" class.
 - **Results depend on one split and one run.** No cross-validation; GPU training is not bit-for-bit
   deterministic, so a re-run can give slightly different numbers.
