@@ -1,0 +1,214 @@
+{
+  "accuracy": 0.7549242424242424,
+  "macro_f1": 0.736107683050062,
+  "weighted_f1": 0.752096102620978,
+  "report": {
+    "Disturbed Galaxies": {
+      "precision": 0.40106951871657753,
+      "recall": 0.47468354430379744,
+      "f1-score": 0.43478260869565216,
+      "support": 158.0
+    },
+    "Merging Galaxies": {
+      "precision": 0.7727272727272727,
+      "recall": 0.8623188405797102,
+      "f1-score": 0.815068493150685,
+      "support": 276.0
+    },
+    "Round Smooth Galaxies": {
+      "precision": 0.8616504854368932,
+      "recall": 0.9010152284263959,
+      "f1-score": 0.8808933002481389,
+      "support": 394.0
+    },
+    "In-between Round Smooth Galaxies": {
+      "precision": 0.8576512455516014,
+      "recall": 0.7953795379537953,
+      "f1-score": 0.8253424657534246,
+      "support": 303.0
+    },
+    "Cigar Shaped Smooth Galaxies": {
+      "precision": 0.609375,
+      "recall": 0.78,
+      "f1-score": 0.6842105263157895,
+      "support": 50.0
+    },
+    "Barred Spiral Galaxies": {
+      "precision": 0.7350993377483444,
+      "recall": 0.7278688524590164,
+      "f1-score": 0.7314662273476112,
+      "support": 305.0
+    },
+    "Unbarred Tight Spiral Galaxies": {
+      "precision": 0.6524590163934426,
+      "recall": 0.7316176470588235,
+      "f1-score": 0.6897746967071057,
+      "support": 272.0
+    },
+    "Unbarred Loose Spiral Galaxies": {
+      "precision": 0.7026022304832714,
+      "recall": 0.48586118251928023,
+      "f1-score": 0.574468085106383,
+      "support": 389.0
+    },
+    "Edge-on Galaxies without Bulge": {
+      "precision": 0.890625,
+      "recall": 0.8066037735849056,
+      "f1-score": 0.8465346534653465,
+      "support": 212.0
+    },
+    "Edge-on Galaxies with Bulge": {
+      "precision": 0.825,
+      "recall": 0.9395017793594306,
+      "f1-score": 0.8785357737104825,
+      "support": 281.0
+    },
+    "accuracy": 0.7549242424242424,
+    "macro avg": {
+      "precision": 0.7308259107057403,
+      "recall": 0.7504850386245155,
+      "f1-score": 0.736107683050062,
+      "support": 2640.0
+    },
+    "weighted avg": {
+      "precision": 0.7583685598577544,
+      "recall": 0.7549242424242424,
+      "f1-score": 0.752096102620978,
+      "support": 2640.0
+    }
+  },
+  "confusion_matrix": [
+    [
+      75,
+      8,
+      12,
+      11,
+      5,
+      15,
+      3,
+      18,
+      3,
+      8
+    ],
+    [
+      7,
+      238,
+      7,
+      4,
+      1,
+      1,
+      3,
+      5,
+      3,
+      7
+    ],
+    [
+      7,
+      9,
+      355,
+      6,
+      0,
+      0,
+      14,
+      3,
+      0,
+      0
+    ],
+    [
+      10,
+      14,
+      12,
+      241,
+      4,
+      6,
+      8,
+      3,
+      0,
+      5
+    ],
+    [
+      1,
+      0,
+      0,
+      1,
+      39,
+      0,
+      0,
+      2,
+      1,
+      6
+    ],
+    [
+      17,
+      5,
+      4,
+      7,
+      4,
+      222,
+      21,
+      23,
+      2,
+      0
+    ],
+    [
+      8,
+      6,
+      11,
+      3,
+      0,
+      19,
+      199,
+      24,
+      2,
+      0
+    ],
+    [
+      57,
+      21,
+      11,
+      6,
+      5,
+      38,
+      55,
+      189,
+      6,
+      1
+    ],
+    [
+      4,
+      3,
+      0,
+      0,
+      0,
+      1,
+      2,
+      2,
+      171,
+      29
+    ],
+    [
+      1,
+      4,
+      0,
+      2,
+      6,
+      0,
+      0,
+      0,
+      4,
+      264
+    ]
+  ],
+  "arch": "mobilenetv2",
+  "test_images": 2640,
+  "epochs_stage1": 10,
+  "epochs_stage2": 28,
+  "best_epoch_stage1": 6,
+  "best_epoch_stage2": 33,
+  "val_accuracy": 0.7640831470489502,
+  "val_macro_f1": 0.7438317537307739,
+  "val_loss": 0.6651688814163208,
+  "params_total": 2270794,
+  "params_trainable_stage2": 1791946,
+  "model_file_mb": 9.68
+}
