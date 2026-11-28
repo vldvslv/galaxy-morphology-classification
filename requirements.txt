@@ -1,0 +1,8 @@
+tensorflow
+numpy
+h5py
+scikit-learn
+pandas
+matplotlib
+pillow
+pytest

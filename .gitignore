@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Jupyter / Colab
+.ipynb_checkpoints/
+
+# Test and tool caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Dataset (2.5 GB, download it with the notebooks, never commit it)
+*.h5
+*.hdf5
+data/raw/
+
+# Training checkpoints (kept on Google Drive, not in git)
+checkpoints/
+*.weights.h5
+
+# Secrets for the web app (added later)
+.streamlit/secrets.toml
+.env
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Trained models in .keras format are tracked on purpose (see models/README.md)
