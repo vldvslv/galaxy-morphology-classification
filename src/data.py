@@ -11,7 +11,7 @@ from sklearn.model_selection import train_test_split
 from src.config import (
     DATASET_FILENAME,
     DATASET_SHA256,
-    DATASET_URL,
+    DATASET_URLS,
     IMG_SIZE,
     NUM_CLASSES,
     SEED,
@@ -32,11 +32,12 @@ def sha256sum(path, chunk_size=1 << 20):
     return digest.hexdigest()
 
 
-def download_dataset(dest_dir, url=DATASET_URL, expected_sha256=DATASET_SHA256):
+def download_dataset(dest_dir, urls=DATASET_URLS, expected_sha256=DATASET_SHA256):
     """Download Galaxy10_DECals.h5 into `dest_dir` (skipped if a valid copy exists).
 
     The file is about 2.7 GB, so it is meant to be downloaded on Colab, not
-    committed to the repository. Raises ValueError if the checksum is wrong.
+    committed to the repository. The URLs are tried in order; a download only
+    counts if its SHA256 matches the published checksum.
     """
     dest_dir = Path(dest_dir)
     dest_dir.mkdir(parents=True, exist_ok=True)
@@ -46,16 +47,22 @@ def download_dataset(dest_dir, url=DATASET_URL, expected_sha256=DATASET_SHA256):
         print(f"Found verified copy: {path}")
         return path
 
-    print(f"Downloading {url} ...")
     tmp_path = path.with_suffix(".part")
-    urllib.request.urlretrieve(url, tmp_path)
-    actual = sha256sum(tmp_path)
-    if actual != expected_sha256:
+    for url in urls:
+        print(f"Downloading {url} ...")
+        try:
+            urllib.request.urlretrieve(url, tmp_path)
+        except OSError as err:
+            print(f"  failed: {err}")
+            continue
+        actual = sha256sum(tmp_path)
+        if actual == expected_sha256:
+            tmp_path.replace(path)
+            print(f"Saved and verified: {path} ({path.stat().st_size:,} bytes)")
+            return path
+        print(f"  SHA256 mismatch: got {actual}")
         tmp_path.unlink()
-        raise ValueError(f"SHA256 mismatch: expected {expected_sha256}, got {actual}")
-    tmp_path.replace(path)
-    print(f"Saved and verified: {path} ({path.stat().st_size:,} bytes)")
-    return path
+    raise RuntimeError("Could not download a file with the expected SHA256")
 
 
 # ---------------------------------------------------------------------------

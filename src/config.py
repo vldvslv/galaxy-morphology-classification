@@ -34,7 +34,12 @@ SHORT_NAMES = [
 ]
 
 # Dataset: Leung & Bovy (2024), Zenodo record 10845026, CC-BY-4.0.
-DATASET_URL = "https://zenodo.org/records/10845026/files/Galaxy10_DECals.h5"
+# The authors' University of Toronto mirror hosts the same file and is much
+# faster from Colab than Zenodo; the SHA256 check guarantees identical bytes.
+DATASET_URLS = (
+    "https://www.astro.utoronto.ca/~hleung/shared/Galaxy10/Galaxy10_DECals.h5",
+    "https://zenodo.org/records/10845026/files/Galaxy10_DECals.h5",
+)
 DATASET_FILENAME = "Galaxy10_DECals.h5"
 DATASET_SHA256 = "19aefc477c41bb7f77ff07599a6b82a038dc042f889a111b0d4d98bb755c1571"
 DATASET_NUM_IMAGES = 17736
