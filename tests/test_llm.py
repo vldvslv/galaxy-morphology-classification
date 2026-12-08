@@ -1,0 +1,92 @@
+"""Tests for src.llm and src.galaxy_info. No network access: the API call is replaced."""
+
+import io
+import urllib.error
+
+import pytest
+
+from src.config import CLASS_NAMES
+from src.galaxy_info import FACTS, FALLBACK_DESCRIPTIONS
+from src.llm import build_messages, describe, is_low_confidence
+
+
+def fake_reply(text):
+    def call(messages, api_key, model):
+        call.messages = messages
+        return text
+    return call
+
+
+def failing_call(error):
+    def call(messages, api_key, model):
+        raise error
+    return call
+
+
+def test_every_class_has_notes_and_fallback():
+    for name in CLASS_NAMES:
+        assert len(FACTS[name]) > 100
+        assert FALLBACK_DESCRIPTIONS[name].count("\n\n") >= 1   # at least two paragraphs
+
+
+@pytest.mark.parametrize("key", [None, ""])
+def test_without_key_the_fallback_is_used(key):
+    result = describe(CLASS_NAMES[5], False, api_key=key)
+    assert result.source == "fallback"
+    assert result.text == FALLBACK_DESCRIPTIONS[CLASS_NAMES[5]]
+    assert "No API key" in result.note
+
+
+def test_low_confidence_fallback_says_it_is_unsure():
+    result = describe(CLASS_NAMES[0], True, [CLASS_NAMES[1], CLASS_NAMES[7]])
+    assert result.text.startswith("The classifier is not sure")
+    assert CLASS_NAMES[1] in result.text
+
+
+def test_rate_limit_falls_back():
+    error = urllib.error.HTTPError("https://api.groq.com", 429, "Too Many Requests", {}, io.BytesIO(b""))
+    result = describe(CLASS_NAMES[2], False, api_key="test-key", call=failing_call(error))
+    assert result.source == "fallback" and "rate limit" in result.note
+
+
+@pytest.mark.parametrize("error", [TimeoutError(), urllib.error.URLError("no network"), KeyError("choices")])
+def test_network_errors_fall_back(error):
+    result = describe(CLASS_NAMES[3], False, api_key="test-key", call=failing_call(error))
+    assert result.source == "fallback"
+
+
+def test_empty_answer_falls_back():
+    result = describe(CLASS_NAMES[3], False, api_key="test-key", call=fake_reply(""))
+    assert result.source == "fallback"
+
+
+def test_llm_answer_is_used_and_prompt_contains_the_notes():
+    call = fake_reply("A barred spiral galaxy ...")
+    result = describe(CLASS_NAMES[5], False, api_key="test-key", call=call)
+    assert result.source == "llm" and result.text == "A barred spiral galaxy ..."
+    system, user = call.messages
+    assert "ONLY the facts" in system["content"]
+    assert FACTS[CLASS_NAMES[5]] in user["content"]
+
+
+def test_prompt_mentions_uncertainty_and_alternatives():
+    user = build_messages(CLASS_NAMES[7], True, [CLASS_NAMES[6], CLASS_NAMES[0]])[1]["content"]
+    assert "LOW" in user and CLASS_NAMES[6] in user and CLASS_NAMES[0] in user
+    user = build_messages(CLASS_NAMES[7], False)[1]["content"]
+    assert "LOW" not in user
+
+
+def test_alternatives_are_ignored_when_confident():
+    call = fake_reply("text")
+    describe(CLASS_NAMES[7], False, [CLASS_NAMES[6]], api_key="k", call=call)
+    assert CLASS_NAMES[6] not in call.messages[1]["content"]
+
+
+def test_unknown_class_raises():
+    with pytest.raises(ValueError):
+        describe("Not a class", False)
+
+
+@pytest.mark.parametrize("confidence, low", [(0.2, True), (0.4999, True), (0.5, False), (0.97, False)])
+def test_low_confidence_threshold(confidence, low):
+    assert is_low_confidence(confidence) is low
