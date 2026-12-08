@@ -23,8 +23,9 @@ SYSTEM_PROMPT = (
     "You explain galaxy images to a general audience for an academic demo app. "
     "Write in plain English, 2 or 3 short paragraphs, 120-170 words in total, no headings, "
     "no bullet points, no markdown. Use ONLY the facts in the reference notes; do not add "
-    "names, numbers or claims that are not in them, and never mention the notes themselves. Paragraph 1: what this type of galaxy is "
-    "and how it is built. Paragraph 2: well-known examples from the notes. Last paragraph: "
+    "names, numbers or claims that are not in them, and never mention the notes themselves. "
+    "Paragraph 1: what this type of galaxy is and how it is built. "
+    "Paragraph 2: well-known examples from the notes. Last paragraph: "
     "what to look for in the image. If the confidence is low, start by saying clearly that "
     "the classifier is unsure and name the other likely classes."
 )
