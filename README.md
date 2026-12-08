@@ -1,15 +1,28 @@
 # Galaxy Morphology Classification Using Transfer Learning
 
-A deep-learning model that looks at a colour image of a galaxy and tells which of ten
+A deep-learning web app that looks at a colour image of a galaxy and tells which of ten
 morphology classes it belongs to (spiral, barred spiral, smooth round, edge-on, merging, ...).
 Two ImageNet-pretrained convolutional networks, **MobileNetV2** and **VGG16**, are fine-tuned on
-the Galaxy10 DECaLS dataset and compared; the better trade-off between accuracy and speed
-will be served in a web app that also writes a short description of the predicted galaxy type.
+the Galaxy10 DECaLS dataset and compared. The chosen model runs in a **Streamlit** app that also
+shows a **Grad-CAM** map of what the network looked at, writes a short **description of the galaxy
+type with a language model**, and **refuses images that are not galaxies**.
+
+**Live app:** https://galaxy-classifier-vk.streamlit.app
+
+![The app classifying an example galaxy](docs/screenshots/app_result.png)
+
+## Contents
+
+- [Task](#task) · [Dataset](#dataset) · [Method](#method) · [Results](#results)
+- [Web app](#web-app) · ["Not a galaxy" check](#not-a-galaxy-check) · [Grad-CAM](#grad-cam) · [LLM description](#llm-description)
+- [Installation](#installation) · [Run the app locally](#run-the-app-locally) · [Tests](#tests) · [How to reproduce the training](#how-to-reproduce-the-training)
+- [Deployment](#deployment) · [Limitations](#limitations) · [Credits and citation](#credits-and-citation)
 
 ## Task
 
 - **Input:** an RGB image of a galaxy (Galaxy10 images are 256×256 px; the models take 224×224).
-- **Output:** one of 10 classes, the confidence, and the top-3 classes.
+- **Output:** one of 10 classes, the confidence, the top-3 classes, a Grad-CAM map and a short description;
+  or the message *"This does not look like a galaxy image"*.
 - **Metrics:** accuracy and **macro-F1** (the classes are imbalanced, so every class should count equally).
 
 ## Dataset
@@ -59,11 +72,14 @@ raw RGB image 224×224 (0..255)
   -> GlobalAveragePooling2D -> Dropout(0.3) -> Dense(10, softmax)
 ```
 
+- **Transfer learning.** 12,330 training images are too few to train a large network from scratch, so the
+  convolutional layers start from ImageNet weights and only learn what is specific to galaxies.
 - **Two training stages.** Stage 1 trains only the new head with the backbone frozen (Adam, 1e-3).
   Stage 2 unfreezes the top of the backbone (MobileNetV2 from `block_12_expand`, VGG16 `block5`) and
   fine-tunes it with a small learning rate (1e-4 for MobileNetV2, 1e-5 for VGG16). The BatchNorm layers of
   MobileNetV2 stay frozen (VGG16 has none).
 - **Class weights** (`balanced`) compensate for the imbalance (Cigar Shaped has only 233 training images).
+- **No leakage:** duplicates removed, overlapping neighbours kept in one split (see above).
 - **Callbacks:** EarlyStopping on validation loss (best weights restored), ReduceLROnPlateau,
   ModelCheckpoint and BackupAndRestore on Google Drive, CSVLogger.
 - The best epoch and every setting were chosen on the **validation** set; the **test** set was evaluated once per model.
@@ -74,8 +90,8 @@ Both models were evaluated once on the same held-out test set (2,640 images).
 
 | | MobileNetV2 | VGG16 |
 |---|---:|---:|
-| **test accuracy** | 0.7549 | 0.7633 |
-| **test macro-F1** | 0.7361 | 0.7434 |
+| **test accuracy** | **0.7549** | **0.7633** |
+| **test macro-F1** | **0.7361** | **0.7434** |
 | validation accuracy (best epoch) | 0.7641 | 0.7675 |
 | parameters, total | 2,270,794 | 14,719,818 |
 | trainable parameters, stage 1 / stage 2 | 12,810 / 1,791,946 | 5,130 / 7,084,554 |
@@ -87,7 +103,7 @@ Both models were evaluated once on the same held-out test set (2,640 images).
   unfreezing the top layers adds about 25 percentage points.
 - VGG16 is slightly better, but the difference is not statistically significant (McNemar's exact test on
   the test set, p = 0.318: 232 images only VGG16 gets right vs. 210 only MobileNetV2 gets right).
-- **MobileNetV2 is used for the web app**: practically the same quality with a 6× smaller file and faster CPU inference.
+- **MobileNetV2 is used in the web app**: practically the same quality with a 6× smaller file and faster CPU inference.
 - Easiest classes: Round Smooth and both Edge-on classes (F1 0.85–0.90). Hardest: Disturbed (F1 ≈ 0.44)
   and Unbarred Loose Spiral (0.57–0.60), which is often confused with Disturbed, Tight Spiral and Barred Spiral.
 - When MobileNetV2 is more than 90 % confident (46 % of test images), it is right 93.6 % of the time.
@@ -98,63 +114,201 @@ Both models were evaluated once on the same held-out test set (2,640 images).
 
 ![Per-class F1 of both models](reports/figures/compare_per_class_f1.png)
 
-All figures are in `reports/figures/`; the numbers are in `reports/*_test_metrics.json` and
-`reports/model_comparison.csv`.
+All figures are in `reports/figures/`; the numbers are in `reports/*_test_metrics.json`,
+`reports/model_comparison.csv` and `reports/ood_*`.
+
+## Web app
+
+`app/app.py` (Streamlit). The page has two main blocks, **Result** and **Description**:
+
+1. **Choose an image:** upload a JPG/JPEG/PNG file or click one of ten example galaxies (one test image per class,
+   `app/examples/`).
+2. **Checks:** empty, damaged, non-image or too small files and images that are not galaxies are stopped with
+   *"This does not look like a galaxy image"* and a short reason.
+3. **Result:** a preview, the predicted class, the confidence in %, the top-3 classes with probability bars,
+   a warning when the confidence is below 50 %, and the Grad-CAM map.
+4. **Description:** 2–3 short paragraphs about the galaxy type from a language model, or a pre-written text.
+5. **About the model:** test metrics and the numbers of the "not a galaxy" check, read from `reports/`;
+   a disclaimer that the app is for academic use only.
+
+The app reuses `src/predict.py` for the preprocessing (RGB → centred square → 224×224), so it sees images
+exactly as in training.
+
+| Example galaxy | Not a galaxy |
+|---|---|
+| ![Result](docs/screenshots/app_result.png) | ![Rejected dog photo](docs/screenshots/app_rejected.png) |
+
+## "Not a galaxy" check
+
+A classifier with ten classes always answers with one of them, even for a photo of a dog, and its
+confidence is not a reliable warning (it can be 99 % "sure" about a cat). The app therefore checks the
+input first (`src/ood.py`, `notebooks/05_app_assets.ipynb`):
+
+1. **File checks:** the file must be a readable, non-empty image of at least 32×32 pixels and not one flat colour.
+2. **Distance in feature space:** the 1,280 numbers after global average pooling describe how the network
+   "sees" an image. For the training galaxies we store one mean vector per class and one shared covariance
+   matrix (Ledoit–Wolf shrinkage). A new image gets the **Mahalanobis distance** to the closest class mean
+   (Lee et al., 2018). Galaxies land close, other pictures far away.
+3. **Threshold:** the 99.5th percentile of the distances of the **validation** galaxies (76.1), so about 0.5 %
+   of real galaxies are rejected by design. Neither the test galaxies nor the non-galaxy images were used to set it.
+
+**Evaluation** on images never used for fitting:
+
+| images | count | rejected by the app | rejected by a confidence threshold* |
+|---|---:|---:|---:|
+| Galaxy10 **test galaxies** | 2,640 | **12 (0.45 %)** | 19 (0.72 %) |
+| dogs, cats (`cats_vs_dogs`) | 600 | 100 % | 12.2 % |
+| flowers (`oxford_flowers102`) | 300 | 99.7 % | 1.3 % |
+| everyday objects (`imagenette`) | 300 | 100 % | 6.7 % |
+| Wikimedia Commons: dogs, cats, rooms, chest X-rays, text documents, screenshots, colourful pictures | 191 | 100 % | 6.8 % |
+| synthetic: text pages, chart screenshots, noise, colour gradients, flat colours | 250 | 99.6 % | 0.8 % |
+| **all non-galaxy images** | **1,641** | **1,639 (99.88 %)** | 112 (6.83 %) |
+| other astronomy (reported separately): Hubble galaxy photos / nebulae / Moon | 24 / 12 / 12 | 62.5 % / 100 % / 100 % | 0 % / 0 % / 8.3 % |
+
+\* reject if the top probability is below its 0.5th percentile on validation galaxies (0.285).
+
+The two accepted non-galaxy images were a flower and a synthetic chart (`reports/figures/ood_missed.jpg`).
+The full table with AUROC values is in `reports/ood_results.csv`; the Commons file names and licences are in
+`reports/ood_wikimedia_sources.csv`.
+
+![Distances of galaxies and other images](reports/figures/ood_distance_histogram.png)
+
+## Grad-CAM
+
+Grad-CAM (Selvaraju et al., 2017) shows which parts of the image pushed the prediction towards the predicted class.
+The gradient of the class probability with respect to the last 7×7 feature map of MobileNetV2 gives a weight for
+each of its 1,280 channels; the weighted sum of the channels, with negative values cut off, is scaled up and
+drawn over the image (`src/explain.py`). Red and yellow mean strong influence, blue little. For a sensible
+prediction the warm colours lie on the galaxy, not on the empty sky or on neighbouring stars. The map is coarse
+(7×7 cells), so it shows regions, not single pixels.
+
+![Grad-CAM for the example images](reports/figures/gradcam_examples.jpg)
+
+## LLM description
+
+After the classification a language model writes 2–3 short paragraphs: what this type of galaxy is and how it
+is built, well-known examples, and what to look for in the image (`src/llm.py`).
+
+- **Provider and model:** [Groq](https://groq.com) API (free tier), model `openai/gpt-oss-120b`
+  (set in the Streamlit secrets as `GROQ_MODEL`).
+- **Grounding:** the request contains short reference notes about the predicted class (`src/galaxy_info.py`),
+  checked against the Galaxy Zoo DECaLS paper, NASA and ESA/Hubble pages (listed in `SOURCES` there).
+  The model is told to use only these facts and not to mention any others.
+- **Uncertainty:** when the confidence is below 50 %, the request says so and lists the other likely classes;
+  the description then starts by saying that the classifier is unsure.
+- **Caching:** the request depends only on the class (and on the alternatives when unsure), so each text is
+  generated once and cached (`st.cache_data`).
+- **Fallback:** without an API key, without network or when the rate limit is reached, the app shows the
+  pre-written description of the class with a note. The app therefore always works.
+- **Key handling:** the key is read with `st.secrets` (Streamlit Cloud secrets or the local
+  `.streamlit/secrets.toml`, which is in `.gitignore`). It is never stored in the repository;
+  `tests/test_secrets.py` checks this.
 
 ## Repository structure
 
 ```
+├── app/
+│   ├── app.py                 Streamlit web app
+│   ├── examples/              one test image per class (clickable examples)
+│   └── requirements.txt       packages for the app only (used by Streamlit Cloud)
 ├── notebooks/
 │   ├── 01_data.ipynb          download, duplicates, split, figures
 │   ├── 02_mobilenetv2.ipynb   training and evaluation of MobileNetV2
 │   ├── 03_vgg16.ipynb         training and evaluation of VGG16
-│   └── 04_compare.ipynb       comparison table and choice of the model
+│   ├── 04_compare.ipynb       comparison table and choice of the model
+│   └── 05_app_assets.ipynb    "not a galaxy" detector and its evaluation, app examples, Grad-CAM
 ├── src/
 │   ├── config.py              class names, dataset URL and checksum, image size, paths
 │   ├── data.py                download, HDF5 loading, duplicate search, split, tf.data pipeline
 │   ├── models.py              model builder, in-model preprocessing, fine-tuning helpers
 │   ├── training.py            seeds, class weights, callbacks, one training stage
 │   ├── evaluation.py          metrics, top confusions, CPU timing
-│   ├── plots.py               all figures
-│   └── predict.py             prediction for one PIL image (used by the tests and the app)
-├── tests/test_predict.py      unit tests for src/predict.py
-├── data/splits/               saved split indices (small .npz)
-├── models/                    trained model used by the app (.keras)
+│   ├── plots.py               all training figures
+│   ├── predict.py             prediction for one PIL image
+│   ├── explain.py             probabilities, features and Grad-CAM in one pass
+│   ├── ood.py                 upload checks and the Mahalanobis "not a galaxy" detector
+│   ├── galaxy_info.py         checked notes and fallback descriptions for the ten classes
+│   └── llm.py                 Groq request with fallback
+├── tests/                     unit tests (pytest) and small test images
+├── models/                    mobilenetv2.keras (app model) and galaxy_detector.npz
 ├── reports/                   metrics (.json, .csv) and figures
-├── app/                       web app (coming next)
-├── requirements.txt
+├── poster/                    poster.pdf and the script that builds it
+├── docs/screenshots/          app screenshots
+├── .streamlit/config.toml     app theme (secrets.toml is local only and ignored by git)
+├── requirements.txt           full environment (training, notebooks, tests)
 └── LICENSE
 ```
 
 ## Installation
 
-Python 3.13 is recommended: the pinned versions are the ones of the Google Colab runtime the notebooks were run on (Python 3.13, TensorFlow 2.21, Keras 3.13, T4 GPU).
+Python 3.12 or 3.13. The pinned versions in `requirements.txt` are those of the Google Colab runtime the notebooks
+were run on (Python 3.13, TensorFlow 2.21, Keras 3.13, T4 GPU); the app and the tests were also checked locally
+with Python 3.12 on Windows.
 
 ```bash
 git clone https://github.com/vldvslv/galaxy-morphology-classification.git
 cd galaxy-morphology-classification
-pip install -r requirements.txt
+pip install -r requirements.txt streamlit==1.68.0
 ```
 
-## How to reproduce
+For the app alone, `pip install -r app/requirements.txt` is enough.
 
-1. Open the notebooks in Google Colab (*File → Open notebook → GitHub*, or upload them) and choose a
-   **T4 GPU** runtime. The first cell mounts Google Drive and clones this repository to
-   `MyDrive/Galaxy Project/galaxy-morphology-classification` (or uses an existing copy there).
+## Run the app locally
+
+```bash
+streamlit run app/app.py
+```
+
+The app opens at http://localhost:8501. To get descriptions from the language model, create a free key at
+https://console.groq.com/keys and put it into `.streamlit/secrets.toml` (never commit this file):
+
+```toml
+GROQ_API_KEY = "your-key"
+GROQ_MODEL = "openai/gpt-oss-120b"
+```
+
+Without the file the app still works and shows the pre-written descriptions.
+
+## Tests
+
+```bash
+python -m pytest -q
+```
+
+74 tests (about 3 minutes on a laptop CPU, most of it for the tests with the trained model):
+
+- `tests/test_predict.py` – output format, probabilities sum to 1, top-k order, greyscale/RGBA/non-square
+  inputs, clear errors for wrong types and too small images, the trained model on real data;
+- `tests/test_inputs.py` – empty, non-image, damaged and too small files, flat images, the detector
+  (threshold, save/load), the Grad-CAM pass gives the same probabilities as the model,
+  **every example galaxy is accepted and classified correctly**, **real photos (dog, cat, room, chest X-ray,
+  text document, screenshot) and synthetic images are rejected**;
+- `tests/test_llm.py` – fallback without a key, on rate limit, network errors and empty answers; the prompt
+  contains the notes and the uncertainty; the low-confidence threshold;
+- `tests/test_secrets.py` – no Groq key in any file git would commit, `.streamlit/secrets.toml` is ignored,
+  the app reads the key from the secrets.
+
+The tests that need the trained model are skipped if `models/*.keras` or `models/galaxy_detector.npz` is missing.
+
+## How to reproduce the training
+
+1. Open the notebooks in Google Colab and choose a **T4 GPU** runtime. The first cell mounts Google Drive
+   and uses (or clones) the repository in `MyDrive/Galaxy Project/galaxy-morphology-classification`.
 2. Run them in order with *Runtime → Restart session and run all*:
    1. `01_data.ipynb` downloads `Galaxy10_DECals.h5` (from the authors' mirror at the University of Toronto,
       falling back to [Zenodo](https://zenodo.org/records/10845026)), verifies SHA256
-      `19aefc47…5c1571` and writes the split. Because the split depends only on the file and seed 42,
-      it reproduces `data/splits/splits_seed42.npz` exactly.
-   2. `02_mobilenetv2.ipynb` and `03_vgg16.ipynb` train the models (about 40 minutes and 70 minutes on a T4).
-      Checkpoints go to `MyDrive/Galaxy Project/checkpoints`; if Colab disconnects, run the notebook again
-      and training continues from the last finished epoch.
+      `19aefc47…5c1571` and writes the split; it reproduces `data/splits/splits_seed42.npz` exactly.
+   2. `02_mobilenetv2.ipynb` and `03_vgg16.ipynb` train the models (about 40 and 70 minutes on a T4).
+      Checkpoints go to `MyDrive/Galaxy Project/checkpoints`; after a disconnect, run the notebook again and
+      training continues from the last finished epoch.
    3. `04_compare.ipynb` builds the comparison table and copies the chosen model to `models/`.
+   4. `05_app_assets.ipynb` fits the "not a galaxy" detector, evaluates it and exports the app examples
+      (about 15 minutes, most of it for downloading the comparison datasets).
 
 GPU results can differ slightly between runs because some cuDNN operations are not deterministic,
 even with all seeds fixed.
 
-## Using the trained model
+Using the model from Python:
 
 ```python
 from PIL import Image
@@ -165,31 +319,21 @@ result = predict_image(model, Image.open("galaxy.jpg"))
 print(result.class_name, result.confidence, result.top_k)
 ```
 
-The model contains its own pixel scaling (`preprocess_input`), so it expects raw RGB pixels in 0..255;
-`predict_image` converts any PIL image to RGB, crops it to a centred square and resizes it to 224×224
-exactly as in training.
-
-## Tests
-
-```bash
-python -m pytest -q
-```
-
-`tests/test_predict.py` checks the output format, that probabilities sum to 1, the top-k order,
-greyscale/RGBA/non-square inputs, clear errors for wrong input types and too small images,
-and (if `models/*.keras` exists) the trained model itself. The last cell of `04_compare.ipynb` runs the tests on Colab.
-
-## Web app
-
-Coming next: a Streamlit app where a user uploads a galaxy image and gets the class, the confidence and the top-3 classes.
-
-## LLM description
-
-Coming next: a language model will write a short description of the predicted galaxy type for the user.
-
 ## Deployment
 
-Coming next.
+The app runs on **Streamlit Community Cloud**: https://galaxy-classifier-vk.streamlit.app
+(free tier, deployed from this repository, branch `main`, entry point `app/app.py`, Python 3.12,
+packages from `app/requirements.txt`; the Groq key is stored in the app's secrets).
+Streamlit was chosen instead of Hugging Face Spaces because free Gradio and Docker Spaces now require a paid plan.
+
+The free tier puts an app to sleep when nobody has opened it for a while. Before a demo, open the link a few
+minutes earlier; if it shows *"This app has gone to sleep"*, click **"Yes, get this app back up!"** and wait
+about a minute until the page loads. The first classification after a restart takes a few extra seconds while
+the model loads.
+
+To deploy your own copy: fork the repository, sign in at https://share.streamlit.io with GitHub, choose
+*Create app → Deploy a public app from GitHub*, set the main file to `app/app.py`, and paste the two lines of
+`secrets.toml` into *Advanced settings → Secrets*.
 
 ## Limitations
 
@@ -199,12 +343,15 @@ Coming next.
 - **Some classes are hard even for people.** Disturbed vs. Merging, Unbarred Loose vs. Tight Spiral vs.
   Barred Spiral, and Edge-on with vs. without Bulge differ by small details. The labels come from volunteer
   votes, so for borderline galaxies the "true" label itself is uncertain.
-- **Only Galaxy10-like images.** The model was trained on 256×256 DESI Legacy Surveys cut-outs with the
-  galaxy in the centre. Photos from other telescopes, other colour mappings, screenshots or non-galaxy
-  images will still get one of the ten classes; low confidence is the only warning sign.
+- **Only Galaxy10-like images.** The model was trained on DESI Legacy Surveys cut-outs with the galaxy in the
+  centre. The "not a galaxy" check also rejects many real galaxy photos from other telescopes (15 of 24 Hubble
+  images in the evaluation), because they look different from the training images. Two of 1,641 non-galaxy
+  test images passed the check, so it is strong but not perfect.
+- **Grad-CAM is coarse** (7×7) and shows correlation, not a full explanation of the decision.
+- **The description comes from a language model.** It is grounded in checked notes, but it can still phrase
+  things imprecisely; it describes the class, not the individual galaxy in the picture.
 - **Neighbour grouping stops at 60 arcsec.** A cut-out is 67 arcsec wide, so the few pairs 60–67 arcsec
   apart overlap by a thin edge and may still land in different splits.
-- **Ten fixed classes.** There is no "other" or "not a galaxy" class.
 - **Results depend on one split and one run.** No cross-validation; GPU training is not bit-for-bit
   deterministic, so a re-run can give slightly different numbers.
 
@@ -212,8 +359,8 @@ Coming next.
 
 - **Dataset:** Leung, H. W., & Bovy, J. (2024). *Galaxy10 DECaLS* [Data set]. Zenodo.
   https://doi.org/10.5281/zenodo.10845026. Licensed under
-  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); this repository does not redistribute it.
-  Documentation: https://astronn.readthedocs.io/en/latest/galaxy10.html
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); this repository does not redistribute it
+  (only ten example cut-outs in `app/examples/`). Documentation: https://astronn.readthedocs.io/en/latest/galaxy10.html
 - **Labels:** Walmsley, M. et al. (2022). Galaxy Zoo DECaLS: Detailed visual morphology measurements from
   volunteers and deep learning for 314 000 galaxies. *MNRAS* 509(3), 3966–3988.
   https://doi.org/10.1093/mnras/stab2093
@@ -222,6 +369,13 @@ Coming next.
 - **Galaxy Zoo:** Lintott, C. et al. (2008), *MNRAS* 389, 1179; Lintott, C. et al. (2011), *MNRAS* 410, 166.
 - **Pretrained weights:** MobileNetV2 (Sandler et al., 2018) and VGG16 (Simonyan & Zisserman, 2015)
   ImageNet weights loaded through `keras.applications`.
+- **Methods:** Grad-CAM – Selvaraju, R. R. et al. (2017), ICCV; Mahalanobis out-of-distribution score –
+  Lee, K. et al. (2018), NeurIPS; covariance shrinkage – Ledoit, O. & Wolf, M. (2004).
+- **Language model:** `openai/gpt-oss-120b` served by the Groq API (https://console.groq.com).
+- **Images for testing the "not a galaxy" check:** TensorFlow Datasets `cats_vs_dogs`, `oxford_flowers102`,
+  `imagenette`; freely licensed photos from Wikimedia Commons (authors and licences in
+  `reports/ood_wikimedia_sources.csv` and `tests/data/not_galaxies/sources.csv`).
+- **Class notes:** sources listed in `src/galaxy_info.py` (Galaxy Zoo DECaLS paper, NASA Science, ESA/Hubble, ESO).
 
 Acknowledgement text requested by the dataset authors:
 
@@ -233,4 +387,4 @@ Acknowledgement text requested by the dataset authors:
 ## License
 
 The code is released under the [MIT License](LICENSE). The Galaxy10 DECaLS data are licensed separately
-under CC BY 4.0 by their authors (see above).
+under CC BY 4.0 by their authors (see above); the Wikimedia Commons test images keep their own licences.
