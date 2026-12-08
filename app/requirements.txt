@@ -1,0 +1,10 @@
+# Packages for running the web app only (Streamlit Community Cloud reads this file
+# because it is next to app/app.py). Training needs the full requirements.txt in the root.
+tensorflow==2.21.0
+keras==3.13.2
+numpy==2.4.6
+pillow==11.3.0
+h5py==3.14.0
+scikit-learn==1.6.1
+matplotlib==3.10.0
+streamlit==1.68.0
