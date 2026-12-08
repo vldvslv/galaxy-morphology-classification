@@ -9,7 +9,7 @@ type with a language model**, and **refuses images that are not galaxies**.
 
 **Live app:** https://galaxy-classifier-vk.streamlit.app
 
-![The app classifying an example galaxy](docs/screenshots/app_result.png)
+![The app classifying an example galaxy](docs/screenshots/app_result.jpg)
 
 ## Contents
 
@@ -136,7 +136,7 @@ exactly as in training.
 
 | Example galaxy | Not a galaxy |
 |---|---|
-| ![Result](docs/screenshots/app_result.png) | ![Rejected dog photo](docs/screenshots/app_rejected.png) |
+| ![Result](docs/screenshots/app_result.jpg) | ![Rejected dog photo](docs/screenshots/app_rejected.jpg) |
 
 ## "Not a galaxy" check
 
@@ -275,13 +275,13 @@ Without the file the app still works and shows the pre-written descriptions.
 python -m pytest -q
 ```
 
-74 tests (about 3 minutes on a laptop CPU, most of it for the tests with the trained model):
+75 tests (about 1–3 minutes on a laptop CPU, most of it for the tests with the trained model):
 
 - `tests/test_predict.py` – output format, probabilities sum to 1, top-k order, greyscale/RGBA/non-square
   inputs, clear errors for wrong types and too small images, the trained model on real data;
 - `tests/test_inputs.py` – empty, non-image, damaged and too small files, flat images, the detector
   (threshold, save/load), the Grad-CAM pass gives the same probabilities as the model,
-  **every example galaxy is accepted and classified correctly**, **real photos (dog, cat, room, chest X-ray,
+  **every example galaxy is accepted and classified correctly**, **real pictures (dog, cat, room, painting, chest X-ray,
   text document, screenshot) and synthetic images are rejected**;
 - `tests/test_llm.py` – fallback without a key, on rate limit, network errors and empty answers; the prompt
   contains the notes and the uncertainty; the low-confidence threshold;

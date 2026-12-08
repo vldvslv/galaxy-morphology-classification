@@ -161,7 +161,7 @@ body(R, 0.428, f"Hardest: Disturbed (F1 {f1['Disturbed Galaxies']:.2f}) and Unba
 
 box(R - 0.005, 0.135, W + 0.01, 0.252)
 heading(R, 0.38, "Web app (Streamlit Community Cloud)")
-picture(SHOTS / "app_result.png", [R, 0.165, W, 0.19])
+picture(SHOTS / "app_result.jpg", [R, 0.165, W, 0.19])
 body(R, 0.163, "Upload or click an example → class, top-3, Grad-CAM, LLM description\n"
                "(Groq, gpt-oss-120b, grounded in checked notes; offline fallback).", size=10)
 
