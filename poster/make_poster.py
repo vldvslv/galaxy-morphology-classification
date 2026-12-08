@@ -19,6 +19,9 @@ import qrcode  # noqa: E402
 from matplotlib.patches import FancyBboxPatch  # noqa: E402
 from PIL import Image  # noqa: E402
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from src.config import SHORT_NAMES  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[1]
 REPORTS = ROOT / "reports"
 FIGURES = REPORTS / "figures"
@@ -75,7 +78,7 @@ def qr_image(url):
 # ---------------------------------------------------------------- header
 box(0.02, 0.905, 0.96, 0.085, colour=INK)
 fig.text(0.04, 0.975, "Galaxy Morphology Classification Using Transfer Learning",
-         fontsize=27, fontweight="bold", color="white", va="top")
+         fontsize=23, fontweight="bold", color="white", va="top")
 fig.text(0.04, 0.94, AUTHOR, fontsize=15, color="white", va="top")
 fig.text(0.04, 0.918, COURSE, fontsize=12, color="#c9d6ff", va="top")
 
@@ -85,23 +88,28 @@ L, R, W = 0.03, 0.515, 0.455   # left column, right column, column width
 box(L - 0.005, 0.735, W + 0.01, 0.16)
 heading(L, 0.888, "Problem and goals")
 body(L, 0.862,
-     "Astronomers sort galaxies by shape (morphology): spirals, ellipticals,\n"
-     "edge-on discs, mergers. Surveys now image millions of galaxies, far too\n"
-     "many to label by hand.\n\n"
-     "Goals\n"
-     "• classify a galaxy image into 10 Galaxy10 DECaLS classes;\n"
+     "Astronomers sort galaxies by shape (morphology): spirals,\n"
+     "ellipticals, edge-on discs, mergers. Surveys now image millions\n"
+     "of galaxies, far too many to label by hand.\n"
+     "Goals:\n"
+     "• classify a galaxy image into the 10 Galaxy10 DECaLS classes;\n"
      "• compare two ImageNet networks fine-tuned on galaxies;\n"
-     "• deploy a web app that explains the prediction (Grad-CAM),\n"
-     "  describes the galaxy type with an LLM and refuses non-galaxy images.")
+     "• deploy a web app with Grad-CAM, an LLM description of\n"
+     "  the galaxy type and a refusal of non-galaxy images.", size=11)
 
 box(L - 0.005, 0.505, W + 0.01, 0.222)
 heading(L, 0.72, "Data: Galaxy10 DECaLS")
 body(L, 0.695,
-     "17,736 colour cut-outs (256×256, DESI Legacy Surveys), labels from\n"
-     "Galaxy Zoo volunteers. 60 groups of identical images had conflicting\n"
-     "labels → all 121 removed. Neighbours < 60″ kept in one split.\n"
-     "Split 70/15/15 (stratified, seed 42): 12,330 / 2,645 / 2,640.", size=11)
-picture(FIGURES / "examples_per_class.jpg", [L, 0.51, W, 0.12])
+     "17,736 colour cut-outs (256×256, DESI Legacy Surveys), labels\n"
+     "from Galaxy Zoo volunteers. 60 groups of identical images had\n"
+     "conflicting labels → all 121 removed; neighbours < 60″ kept in\n"
+     "one split. Split 70/15/15: 12,330 / 2,645 / 2,640.", size=10.5)
+for k, path in enumerate(sorted((ROOT / "app" / "examples").glob("*.jpg"))):
+    cell = W / 5
+    ax = fig.add_axes([L + (k % 5) * cell + 0.004, 0.583 - (k // 5) * 0.07, cell - 0.008, 0.055])
+    ax.imshow(Image.open(path))
+    ax.axis("off")
+    ax.set_title(SHORT_NAMES[int(path.name.split("_")[0])], fontsize=8.5, color=INK, pad=2)
 
 box(L - 0.005, 0.245, W + 0.01, 0.252)
 heading(L, 0.49, "Method")
@@ -116,19 +124,19 @@ for i, text in enumerate(steps):
         fig.text(L + 0.22, y - 0.0275, "↓", ha="center", va="center", fontsize=11, color=ACCENT)
 body(L, 0.29,
      "Stage 1: frozen backbone, train the head (Adam 1e-3).\n"
-     "Stage 2: unfreeze the top blocks, fine-tune (1e-4 / 1e-5), BatchNorm frozen.\n"
+     "Stage 2: fine-tune the top blocks (1e-4 / 1e-5), BatchNorm frozen.\n"
      "Balanced class weights, early stopping on validation loss.", size=10.5)
 
 box(L - 0.005, 0.02, W + 0.01, 0.217)
 heading(L, 0.23, "“Not a galaxy” check")
 body(L, 0.205,
-     "Mahalanobis distance of the 1280 MobileNetV2 features to the closest\n"
-     "galaxy class; threshold = 99.5th percentile on validation galaxies.\n"
+     "Mahalanobis distance of the 1280 MobileNetV2 features to the\n"
+     "closest galaxy class; threshold = 99.5th pct. of validation galaxies.\n"
      f"Test galaxies rejected: {ood['test_galaxies_rejected']} of {ood['test_galaxies']} "
-     f"({ood['test_galaxies_rejected_rate']:.1%}).\n"
+     f"({ood['test_galaxies_rejected_rate']:.2%}).\n"
      f"Non-galaxy images rejected: {ood['non_galaxy_rejected']} of {ood['non_galaxy_images']} "
-     f"({ood['non_galaxy_rejected_rate']:.1%})\n"
-     f"vs {ood['non_galaxy_rejected_rate_confidence_rule']:.1%} with a confidence threshold.", size=10.5)
+     f"({ood['non_galaxy_rejected_rate']:.2%})\n"
+     f"vs {ood['non_galaxy_rejected_rate_confidence_rule']:.2%} with a confidence threshold.", size=10.5)
 picture(FIGURES / "ood_distance_histogram.png", [L, 0.025, W, 0.1])
 
 # ---------------------------------------------------------------- right column
@@ -145,25 +153,25 @@ rows = [("", "MobileNetV2", "VGG16"),
          f"{comparison.loc['VGG16', 'CPU time per image (ms)']:.0f} ms")]
 for r, row in enumerate(rows):
     for c, cell in enumerate(row):
-        fig.text(R + [0.0, 0.2, 0.34][c], 0.86 - r * 0.019, cell, fontsize=11.5, color=INK, va="top",
+        fig.text(R + [0.0, 0.2, 0.34][c], 0.862 - r * 0.0165, cell, fontsize=11, color=INK, va="top",
                  fontweight="bold" if r == 0 or c == 0 else "normal")
-body(R, 0.745,
-     "Difference not significant (McNemar p = 0.318) → MobileNetV2 is\n"
-     "used in the app: same quality, 6× smaller, faster on a CPU.", size=10.5)
-picture(FIGURES / "mobilenetv2_training_curves.png", [R, 0.665, W, 0.075])
+body(R, 0.762,
+     "Not significant (McNemar p = 0.318) → MobileNetV2 in the app:\n"
+     "same quality, 6× smaller file, faster on a CPU.", size=10)
+picture(FIGURES / "mobilenetv2_training_curves.png", [R, 0.664, W, 0.068])
 
 box(R - 0.005, 0.395, W + 0.01, 0.257)
 heading(R, 0.645, "Confusion matrix (MobileNetV2)")
-picture(FIGURES / "mobilenetv2_confusion_matrix_normalized.png", [R + 0.03, 0.43, W - 0.06, 0.205])
+picture(FIGURES / "mobilenetv2_confusion_matrix_normalized.png", [R + 0.03, 0.432, W - 0.06, 0.19])
 f1 = {name: mobilenet["report"][name]["f1-score"] for name in ("Disturbed Galaxies", "Unbarred Loose Spiral Galaxies")}
-body(R, 0.428, f"Hardest: Disturbed (F1 {f1['Disturbed Galaxies']:.2f}) and Unbarred Loose Spiral "
-               f"({f1['Unbarred Loose Spiral Galaxies']:.2f}).", size=10.5)
+body(R, 0.428, f"Hardest: Disturbed (F1 {f1['Disturbed Galaxies']:.3f}) and Unbarred Loose Spiral "
+               f"({f1['Unbarred Loose Spiral Galaxies']:.3f}).", size=10.5)
 
 box(R - 0.005, 0.135, W + 0.01, 0.252)
 heading(R, 0.38, "Web app (Streamlit Community Cloud)")
 picture(SHOTS / "app_result.jpg", [R, 0.165, W, 0.19])
-body(R, 0.163, "Upload or click an example → class, top-3, Grad-CAM, LLM description\n"
-               "(Groq, gpt-oss-120b, grounded in checked notes; offline fallback).", size=10)
+body(R, 0.163, "Upload or click an example → class, top-3, Grad-CAM and an\n"
+               "LLM description (Groq, gpt-oss-120b, from checked notes).", size=10)
 
 box(R - 0.005, 0.02, W + 0.01, 0.107)
 heading(R, 0.122, "Conclusion")
@@ -184,5 +192,5 @@ fig.text(0.5, 0.006, "Data: Galaxy10 DECaLS (Leung & Bovy 2024, CC BY 4.0); Gala
 
 out = ROOT / "poster" / "poster.pdf"
 fig.savefig(out)
-fig.savefig(ROOT / "poster" / "poster_preview.png", dpi=60)
+fig.savefig(ROOT / "poster" / "poster_preview.png", dpi=110)
 print("saved", out)
