@@ -1,0 +1,176 @@
+{
+  "threshold_distance": 76.08485378363036,
+  "threshold_quantile_on_validation": 0.995,
+  "threshold_confidence_rule": 0.28496450185775757,
+  "val_galaxies_rejected": 0.005293005671077505,
+  "test_galaxies": 2640,
+  "test_galaxies_rejected": 12,
+  "test_galaxies_rejected_rate": 0.004545454545454545,
+  "non_galaxy_images": 1641,
+  "non_galaxy_rejected": 1639,
+  "non_galaxy_rejected_rate": 0.9987812309567337,
+  "non_galaxy_rejected_rate_confidence_rule": 0.06825106642291286,
+  "test_accuracy_check": 0.7549242424242424,
+  "per_set": [
+    {
+      "set": "Galaxy10 test galaxies",
+      "images": 2640,
+      "rejected, confidence rule %": 0.72,
+      "rejected, app rule %": 0.455,
+      "AUROC confidence": NaN,
+      "AUROC distance": NaN
+    },
+    {
+      "set": "dogs (cats_vs_dogs)",
+      "images": 300,
+      "rejected, confidence rule %": 20.667,
+      "rejected, app rule %": 100.0,
+      "AUROC confidence": 0.902,
+      "AUROC distance": 1.0
+    },
+    {
+      "set": "cats (cats_vs_dogs)",
+      "images": 300,
+      "rejected, confidence rule %": 3.667,
+      "rejected, app rule %": 100.0,
+      "AUROC confidence": 0.708,
+      "AUROC distance": 1.0
+    },
+    {
+      "set": "flowers (oxford_flowers102)",
+      "images": 300,
+      "rejected, confidence rule %": 1.333,
+      "rejected, app rule %": 99.667,
+      "AUROC confidence": 0.679,
+      "AUROC distance": 1.0
+    },
+    {
+      "set": "objects (imagenette)",
+      "images": 300,
+      "rejected, confidence rule %": 6.667,
+      "rejected, app rule %": 100.0,
+      "AUROC confidence": 0.79,
+      "AUROC distance": 1.0
+    },
+    {
+      "set": "dog",
+      "images": 24,
+      "rejected, confidence rule %": 8.333,
+      "rejected, app rule %": 100.0,
+      "AUROC confidence": 0.89,
+      "AUROC distance": 1.0
+    },
+    {
+      "set": "cat",
+      "images": 24,
+      "rejected, confidence rule %": 0.0,
+      "rejected, app rule %": 100.0,
+      "AUROC confidence": 0.734,
+      "AUROC distance": 1.0
+    },
+    {
+      "set": "room",
+      "images": 36,
+      "rejected, confidence rule %": 11.111,
+      "rejected, app rule %": 100.0,
+      "AUROC confidence": 0.74,
+      "AUROC distance": 1.0
+    },
+    {
+      "set": "chest X-ray",
+      "images": 19,
+      "rejected, confidence rule %": 0.0,
+      "rejected, app rule %": 100.0,
+      "AUROC confidence": 0.792,
+      "AUROC distance": 1.0
+    },
+    {
+      "set": "text document",
+      "images": 17,
+      "rejected, confidence rule %": 11.765,
+      "rejected, app rule %": 100.0,
+      "AUROC confidence": 0.832,
+      "AUROC distance": 1.0
+    },
+    {
+      "set": "screenshot",
+      "images": 23,
+      "rejected, confidence rule %": 4.348,
+      "rejected, app rule %": 100.0,
+      "AUROC confidence": 0.682,
+      "AUROC distance": 1.0
+    },
+    {
+      "set": "colourful picture",
+      "images": 48,
+      "rejected, confidence rule %": 8.333,
+      "rejected, app rule %": 100.0,
+      "AUROC confidence": 0.743,
+      "AUROC distance": 1.0
+    },
+    {
+      "set": "astronomy: other galaxy photo",
+      "images": 24,
+      "rejected, confidence rule %": 0.0,
+      "rejected, app rule %": 62.5,
+      "AUROC confidence": 0.636,
+      "AUROC distance": 0.973
+    },
+    {
+      "set": "astronomy: nebula",
+      "images": 12,
+      "rejected, confidence rule %": 0.0,
+      "rejected, app rule %": 100.0,
+      "AUROC confidence": 0.856,
+      "AUROC distance": 1.0
+    },
+    {
+      "set": "astronomy: Moon",
+      "images": 12,
+      "rejected, confidence rule %": 8.333,
+      "rejected, app rule %": 100.0,
+      "AUROC confidence": 0.797,
+      "AUROC distance": 0.999
+    },
+    {
+      "set": "synthetic: text page",
+      "images": 50,
+      "rejected, confidence rule %": 0.0,
+      "rejected, app rule %": 100.0,
+      "AUROC confidence": 0.523,
+      "AUROC distance": 1.0
+    },
+    {
+      "set": "synthetic: chart screenshot",
+      "images": 50,
+      "rejected, confidence rule %": 4.0,
+      "rejected, app rule %": 98.0,
+      "AUROC confidence": 0.748,
+      "AUROC distance": 0.999
+    },
+    {
+      "set": "synthetic: random noise",
+      "images": 50,
+      "rejected, confidence rule %": 0.0,
+      "rejected, app rule %": 100.0,
+      "AUROC confidence": 0.414,
+      "AUROC distance": 1.0
+    },
+    {
+      "set": "synthetic: colour gradient",
+      "images": 50,
+      "rejected, confidence rule %": 0.0,
+      "rejected, app rule %": 100.0,
+      "AUROC confidence": 0.1,
+      "AUROC distance": 1.0
+    },
+    {
+      "set": "synthetic: flat colour",
+      "images": 50,
+      "rejected, confidence rule %": 0.0,
+      "rejected, app rule %": 100.0,
+      "AUROC confidence": 0.086,
+      "AUROC distance": 1.0
+    }
+  ]
+}

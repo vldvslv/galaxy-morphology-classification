@@ -1,0 +1,11 @@
+file,class,dataset_index,confidence,distance
+0_disturbed.jpg,Disturbed Galaxies,1055,0.7918712496757507,39.286436564704076
+1_merging.jpg,Merging Galaxies,1667,0.9851254224777222,31.36602211642901
+2_round_smooth.jpg,Round Smooth Galaxies,3709,0.8434215784072876,23.919835559444987
+3_in_between_smooth.jpg,In-between Round Smooth Galaxies,7043,0.9059606194496155,29.450891084312808
+4_cigar.jpg,Cigar Shaped Smooth Galaxies,7609,0.9416623711585999,40.93079720406777
+5_barred_spiral.jpg,Barred Spiral Galaxies,9141,0.7186064720153809,30.825224481900765
+6_tight_spiral.jpg,Unbarred Tight Spiral Galaxies,11311,0.8592435121536255,26.64746499431416
+7_loose_spiral.jpg,Unbarred Loose Spiral Galaxies,13309,0.5175126194953918,39.75800449035013
+8_edge_on_no_bulge.jpg,Edge-on Galaxies without Bulge,15007,0.9976736903190613,48.1128963262974
+9_edge_on_bulge.jpg,Edge-on Galaxies with Bulge,17421,0.9991418123245239,36.45169885830211

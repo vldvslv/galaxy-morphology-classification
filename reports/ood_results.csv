@@ -1,0 +1,21 @@
+set,images,"rejected, confidence rule %","rejected, app rule %",AUROC confidence,AUROC distance
+Galaxy10 test galaxies,2640,0.72,0.455,,
+dogs (cats_vs_dogs),300,20.667,100.0,0.902,1.0
+cats (cats_vs_dogs),300,3.667,100.0,0.708,1.0
+flowers (oxford_flowers102),300,1.333,99.667,0.679,1.0
+objects (imagenette),300,6.667,100.0,0.79,1.0
+dog,24,8.333,100.0,0.89,1.0
+cat,24,0.0,100.0,0.734,1.0
+room,36,11.111,100.0,0.74,1.0
+chest X-ray,19,0.0,100.0,0.792,1.0
+text document,17,11.765,100.0,0.832,1.0
+screenshot,23,4.348,100.0,0.682,1.0
+colourful picture,48,8.333,100.0,0.743,1.0
+astronomy: other galaxy photo,24,0.0,62.5,0.636,0.973
+astronomy: nebula,12,0.0,100.0,0.856,1.0
+astronomy: Moon,12,8.333,100.0,0.797,0.999
+synthetic: text page,50,0.0,100.0,0.523,1.0
+synthetic: chart screenshot,50,4.0,98.0,0.748,0.999
+synthetic: random noise,50,0.0,100.0,0.414,1.0
+synthetic: colour gradient,50,0.0,100.0,0.1,1.0
+synthetic: flat colour,50,0.0,100.0,0.086,1.0
