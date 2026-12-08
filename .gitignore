@@ -16,7 +16,7 @@ env/
 .coverage
 htmlcov/
 
-# Dataset (2.5 GB, download it with the notebooks, never commit it)
+# Dataset (2.7 GB, download it with the notebooks, never commit it)
 *.h5
 *.hdf5
 data/raw/

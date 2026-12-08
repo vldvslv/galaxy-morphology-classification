@@ -48,7 +48,7 @@ def extract_features(model, batch):
 def analyse(model, batch, class_id=None):
     """Probabilities, features and Grad-CAM heatmap for a batch with one image.
 
-    Grad-CAM (Selvaraju et al., 2017): the gradient of the class score with
+    Grad-CAM (Selvaraju et al., 2017): the gradient of the class probability with
     respect to the last feature map tells how important each of its channels
     is for that class. The channels are averaged with these importances as
     weights; negative values are cut off (ReLU), because they speak against

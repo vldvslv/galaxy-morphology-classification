@@ -1,7 +1,8 @@
 """Build poster/poster.pdf (one A3 page) from the saved metrics, figures and app screenshots.
 
-All numbers are read from reports/*.json and reports/*.csv, so the poster always
-matches the notebooks. Run from the repository root:
+The metrics are read from reports/*.json and reports/*.csv, so they always match
+the notebooks; the few numbers written in the text (split sizes, McNemar p, the
+gain from fine-tuning) are taken from notebooks 01, 02 and 04. Run from the repository root:
     python poster/make_poster.py
 """
 
@@ -26,7 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPORTS = ROOT / "reports"
 FIGURES = REPORTS / "figures"
 SHOTS = ROOT / "docs" / "screenshots"
-APP_URL = sys.argv[1] if len(sys.argv) > 1 else "https://galaxy-morphology.streamlit.app"
+APP_URL = sys.argv[1] if len(sys.argv) > 1 else "https://galaxy-classifier-vk.streamlit.app"
 REPO_URL = "https://github.com/vldvslv/galaxy-morphology-classification"
 
 AUTHOR = "Vladyslav Kovalenko · UID 48995"

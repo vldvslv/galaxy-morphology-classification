@@ -9,7 +9,7 @@ type with a language model**, and **refuses images that are not galaxies**.
 
 **Live app:** https://galaxy-classifier-vk.streamlit.app
 
-![The app classifying an example galaxy](docs/screenshots/app_result.jpg)
+![The app: upload or click an example](docs/screenshots/app_home.jpg)
 
 ## Contents
 
@@ -248,7 +248,7 @@ with Python 3.12 on Windows.
 ```bash
 git clone https://github.com/vldvslv/galaxy-morphology-classification.git
 cd galaxy-morphology-classification
-pip install -r requirements.txt streamlit==1.68.0
+pip install -r requirements.txt
 ```
 
 For the app alone, `pip install -r app/requirements.txt` is enough.
@@ -352,6 +352,8 @@ To deploy your own copy: fork the repository, sign in at https://share.streamlit
   things imprecisely; it describes the class, not the individual galaxy in the picture.
 - **Neighbour grouping stops at 60 arcsec.** A cut-out is 67 arcsec wide, so the few pairs 60–67 arcsec
   apart overlap by a thin edge and may still land in different splits.
+- **VGG16 was stopped by the epoch limit** (its best epoch was the last one, 43), so it might improve a little
+  with more epochs; the limit was the same for both models to keep the comparison fair.
 - **Results depend on one split and one run.** No cross-validation; GPU training is not bit-for-bit
   deterministic, so a re-run can give slightly different numbers.
 

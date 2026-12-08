@@ -1,8 +1,8 @@
 """Galaxy descriptions written by a language model (Groq API), with an offline fallback.
 
-The model gets the predicted class, the confidence, the top-3 classes and the
-reference notes from src/galaxy_info.py, and is told to rely only on those
-notes. If there is no API key or the request fails for any reason, the
+The model gets the predicted class, whether the classifier is unsure (and then
+the other likely classes) and the reference notes from src/galaxy_info.py, and
+is told to rely only on those notes. If there is no API key or the request fails for any reason, the
 pre-written description of the class is returned instead, so the app always
 shows a description.
 """
