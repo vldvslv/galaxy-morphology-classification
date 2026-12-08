@@ -58,7 +58,7 @@ def get_secret(name, default=""):
     return value or os.environ.get(name, default)
 
 
-@st.cache_data(show_spinner=False)
+@st.cache_data(show_spinner=False, max_entries=50)
 def analyse_bytes(data):
     """Everything the page shows about one uploaded file (cached by file content)."""
     try:
@@ -81,11 +81,33 @@ def analyse_bytes(data):
     }
 
 
+class FallbackUsed(Exception):
+    """Raised inside the cached function so that fallback texts are never cached."""
+
+    def __init__(self, description):
+        super().__init__(description.note)
+        self.description = description
+
+
 @st.cache_data(show_spinner=False, ttl=7 * 24 * 3600)
+def llm_description(class_name, low_confidence, alternatives):
+    """Cached per class (and alternatives when unsure), so each text is generated once.
+
+    Streamlit does not cache a call that raises, so after a failed request
+    (no key, rate limit, network) the next visitor gets a new attempt.
+    """
+    description = describe(class_name, low_confidence, alternatives,
+                            api_key=get_secret("GROQ_API_KEY"), model=get_secret("GROQ_MODEL", DEFAULT_MODEL))
+    if description.source != "llm":
+        raise FallbackUsed(description)
+    return description
+
+
 def get_description(class_name, low_confidence, alternatives):
-    """Cached per class (and alternatives when unsure), so each text is generated once."""
-    return describe(class_name, low_confidence, alternatives,
-                    api_key=get_secret("GROQ_API_KEY"), model=get_secret("GROQ_MODEL", DEFAULT_MODEL))
+    try:
+        return llm_description(class_name, low_confidence, alternatives)
+    except FallbackUsed as fallback:
+        return fallback.description
 
 
 # ---------------------------------------------------------------- page parts
@@ -189,8 +211,8 @@ def show_about():
 - **Test set (2,640 images, used once):** accuracy **{test['accuracy']:.4f}**, macro-F1 **{test['macro_f1']:.4f}**.
 - **"Not a galaxy" check:** Mahalanobis distance of the image features to the closest galaxy class.
   It rejected **{ood['test_galaxies_rejected']} of {ood['test_galaxies']}** test galaxies
-  ({ood['test_galaxies_rejected_rate']:.1%}) and **{ood['non_galaxy_rejected']} of {ood['non_galaxy_images']}**
-  non-galaxy images ({ood['non_galaxy_rejected_rate']:.1%}: dogs, cats, flowers, objects, rooms,
+  ({ood['test_galaxies_rejected_rate']:.2%}) and **{ood['non_galaxy_rejected']} of {ood['non_galaxy_images']}**
+  non-galaxy images ({ood['non_galaxy_rejected_rate']:.2%}: dogs, cats, flowers, objects, rooms,
   X-rays, text, screenshots, synthetic pictures).
 - **Hardest classes:** Disturbed and Unbarred Loose Spiral; Edge-on with and without bulge are often
   confused with each other.
