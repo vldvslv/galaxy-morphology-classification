@@ -36,7 +36,9 @@ SYSTEM_PROMPT = (
     "what to look for in this image, using the notes about this image; do not describe details "
     "of the image that are not in those notes. If the confidence is low, start by saying clearly that "
     "the classifier is unsure and name the other likely classes. If the notes say the photo comes "
-    "from another telescope, say in one sentence that the class is less reliable for such photos."
+    "from another telescope, say in one sentence that the class is less reliable for such photos. "
+    "The Grad-CAM map only shows where the classifier looked; never say that it confirms or proves "
+    "that a feature (a bar, arms, a bulge) is present."
 )
 
 
@@ -77,7 +79,8 @@ def image_notes(probabilities, heatmap, other_telescope=False):
     cam = np.asarray(heatmap, dtype=float)
     row, col = np.unravel_index(np.argmax(cam), cam.shape)
     centre = all(abs(i - (n - 1) / 2) <= n / 6 for i, n in [(row, cam.shape[0]), (col, cam.shape[1])])
-    notes.append("The Grad-CAM map is strongest in the centre of the image, where the galaxy is."
+    notes.append("The Grad-CAM map (where the classifier looked) is strongest in the centre of the image, "
+                 "where the galaxy is."
                  if centre else
                  "The Grad-CAM map is strongest away from the centre of the image, so the model may "
                  "also have used something next to the galaxy.")
