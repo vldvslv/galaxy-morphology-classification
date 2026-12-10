@@ -1,0 +1,389 @@
+{
+  "rule": "accepted if the Mahalanobis distance is below the threshold of notebook 05, or if the SVM decision >= 0 and at least 30 % of the border of the 224x224 input is dark sky (grey level < 50)",
+  "svm": {
+    "C": 3.0,
+    "kernel": "rbf",
+    "gamma": 1.1959102965318198,
+    "support_vectors": 489,
+    "min_decision": 0.0,
+    "min_dark_border": 0.3
+  },
+  "fitting_images": {
+    "galaxy photos": 284,
+    "everyday pictures": 196,
+    "other astronomy": 620
+  },
+  "holdout_galaxy_photos": 275,
+  "holdout_galaxy_photos_rejected_before": 208,
+  "holdout_galaxy_photos_rejected_now": 42,
+  "holdout_galaxy_photos_rejected_rate_before": 0.7563636363636363,
+  "holdout_galaxy_photos_rejected_rate_now": 0.15272727272727274,
+  "holdout_everyday_pictures": 192,
+  "holdout_everyday_rejected_now": 192,
+  "holdout_other_astronomy": 147,
+  "holdout_other_astronomy_rejected_before": 140,
+  "holdout_other_astronomy_rejected_now": 136,
+  "non_galaxy_images": 1641,
+  "non_galaxy_rejected_before": 1639,
+  "non_galaxy_rejected_now": 1639,
+  "non_galaxy_rejected_rate_now": 0.9987812309567337,
+  "test_galaxies": 2640,
+  "test_galaxies_rejected_before": 12,
+  "test_galaxies_rejected_now": 3,
+  "test_galaxies_rejected_rate_now": 0.0011363636363636363,
+  "commons_galaxy_photos_of_notebook_05_rejected_now": 0.16666666666666663,
+  "holdout_per_group": [
+    {
+      "set": "galaxy photo",
+      "group": "ESO ground telescopes",
+      "images": 47,
+      "accepted before %": 12.8,
+      "accepted now %": 80.9
+    },
+    {
+      "set": "galaxy photo",
+      "group": "Hubble",
+      "images": 128,
+      "accepted before %": 24.2,
+      "accepted now %": 84.4
+    },
+    {
+      "set": "galaxy photo",
+      "group": "JWST",
+      "images": 25,
+      "accepted before %": 0.0,
+      "accepted now %": 80.0
+    },
+    {
+      "set": "galaxy photo",
+      "group": "NOIRLab ground telescopes",
+      "images": 75,
+      "accepted before %": 40.0,
+      "accepted now %": 89.3
+    },
+    {
+      "set": "galaxy photo",
+      "group": "all",
+      "images": 275,
+      "accepted before %": 24.4,
+      "accepted now %": 84.7
+    },
+    {
+      "set": "other astronomy",
+      "group": "nebula",
+      "images": 44,
+      "accepted before %": 4.5,
+      "accepted now %": 6.8
+    },
+    {
+      "set": "other astronomy",
+      "group": "planet / Solar System",
+      "images": 43,
+      "accepted before %": 4.7,
+      "accepted now %": 7.0
+    },
+    {
+      "set": "other astronomy",
+      "group": "star",
+      "images": 22,
+      "accepted before %": 9.1,
+      "accepted now %": 13.6
+    },
+    {
+      "set": "other astronomy",
+      "group": "star cluster",
+      "images": 38,
+      "accepted before %": 2.6,
+      "accepted now %": 5.3
+    },
+    {
+      "set": "other astronomy",
+      "group": "all",
+      "images": 147,
+      "accepted before %": 4.8,
+      "accepted now %": 7.5
+    },
+    {
+      "set": "everyday picture",
+      "group": "aurora",
+      "images": 12,
+      "accepted before %": 0.0,
+      "accepted now %": 0.0
+    },
+    {
+      "set": "everyday picture",
+      "group": "bird",
+      "images": 12,
+      "accepted before %": 0.0,
+      "accepted now %": 0.0
+    },
+    {
+      "set": "everyday picture",
+      "group": "building",
+      "images": 12,
+      "accepted before %": 0.0,
+      "accepted now %": 0.0
+    },
+    {
+      "set": "everyday picture",
+      "group": "car",
+      "images": 12,
+      "accepted before %": 0.0,
+      "accepted now %": 0.0
+    },
+    {
+      "set": "everyday picture",
+      "group": "eye close-up",
+      "images": 5,
+      "accepted before %": 0.0,
+      "accepted now %": 0.0
+    },
+    {
+      "set": "everyday picture",
+      "group": "food",
+      "images": 12,
+      "accepted before %": 0.0,
+      "accepted now %": 0.0
+    },
+    {
+      "set": "everyday picture",
+      "group": "handwriting",
+      "images": 9,
+      "accepted before %": 0.0,
+      "accepted now %": 0.0
+    },
+    {
+      "set": "everyday picture",
+      "group": "hurricane from space",
+      "images": 14,
+      "accepted before %": 0.0,
+      "accepted now %": 0.0
+    },
+    {
+      "set": "everyday picture",
+      "group": "landscape",
+      "images": 14,
+      "accepted before %": 0.0,
+      "accepted now %": 0.0
+    },
+    {
+      "set": "everyday picture",
+      "group": "latte art / whirlpool",
+      "images": 14,
+      "accepted before %": 0.0,
+      "accepted now %": 0.0
+    },
+    {
+      "set": "everyday picture",
+      "group": "microscope image",
+      "images": 12,
+      "accepted before %": 0.0,
+      "accepted now %": 0.0
+    },
+    {
+      "set": "everyday picture",
+      "group": "night sky (no galaxy)",
+      "images": 13,
+      "accepted before %": 0.0,
+      "accepted now %": 0.0
+    },
+    {
+      "set": "everyday picture",
+      "group": "person",
+      "images": 14,
+      "accepted before %": 0.0,
+      "accepted now %": 0.0
+    },
+    {
+      "set": "everyday picture",
+      "group": "phone screenshot",
+      "images": 11,
+      "accepted before %": 0.0,
+      "accepted now %": 0.0
+    },
+    {
+      "set": "everyday picture",
+      "group": "spiral shell / staircase",
+      "images": 14,
+      "accepted before %": 0.0,
+      "accepted now %": 0.0
+    },
+    {
+      "set": "everyday picture",
+      "group": "sunset and clouds",
+      "images": 12,
+      "accepted before %": 0.0,
+      "accepted now %": 0.0
+    },
+    {
+      "set": "everyday picture",
+      "group": "all",
+      "images": 192,
+      "accepted before %": 0.0,
+      "accepted now %": 0.0
+    }
+  ],
+  "notebook_05_sets": [
+    {
+      "set": "dogs (cats_vs_dogs)",
+      "images": 300,
+      "rejected before %": 100.0,
+      "rejected in notebook 05 %": 100.0,
+      "rejected now %": 100.0
+    },
+    {
+      "set": "cats (cats_vs_dogs)",
+      "images": 300,
+      "rejected before %": 100.0,
+      "rejected in notebook 05 %": 100.0,
+      "rejected now %": 100.0
+    },
+    {
+      "set": "flowers (oxford_flowers102)",
+      "images": 300,
+      "rejected before %": 99.667,
+      "rejected in notebook 05 %": 99.667,
+      "rejected now %": 99.667
+    },
+    {
+      "set": "objects (imagenette)",
+      "images": 300,
+      "rejected before %": 100.0,
+      "rejected in notebook 05 %": 100.0,
+      "rejected now %": 100.0
+    },
+    {
+      "set": "dog",
+      "images": 24,
+      "rejected before %": 100.0,
+      "rejected in notebook 05 %": 100.0,
+      "rejected now %": 100.0
+    },
+    {
+      "set": "cat",
+      "images": 24,
+      "rejected before %": 100.0,
+      "rejected in notebook 05 %": 100.0,
+      "rejected now %": 100.0
+    },
+    {
+      "set": "room",
+      "images": 36,
+      "rejected before %": 100.0,
+      "rejected in notebook 05 %": 100.0,
+      "rejected now %": 100.0
+    },
+    {
+      "set": "chest X-ray",
+      "images": 19,
+      "rejected before %": 100.0,
+      "rejected in notebook 05 %": 100.0,
+      "rejected now %": 100.0
+    },
+    {
+      "set": "text document",
+      "images": 17,
+      "rejected before %": 100.0,
+      "rejected in notebook 05 %": 100.0,
+      "rejected now %": 100.0
+    },
+    {
+      "set": "screenshot",
+      "images": 23,
+      "rejected before %": 100.0,
+      "rejected in notebook 05 %": 100.0,
+      "rejected now %": 100.0
+    },
+    {
+      "set": "colourful picture",
+      "images": 48,
+      "rejected before %": 100.0,
+      "rejected in notebook 05 %": 100.0,
+      "rejected now %": 100.0
+    },
+    {
+      "set": "astronomy: other galaxy photo",
+      "images": 24,
+      "rejected before %": 62.5,
+      "rejected in notebook 05 %": 62.5,
+      "rejected now %": 16.667
+    },
+    {
+      "set": "astronomy: nebula",
+      "images": 12,
+      "rejected before %": 100.0,
+      "rejected in notebook 05 %": 100.0,
+      "rejected now %": 100.0
+    },
+    {
+      "set": "astronomy: Moon",
+      "images": 12,
+      "rejected before %": 100.0,
+      "rejected in notebook 05 %": 100.0,
+      "rejected now %": 100.0
+    },
+    {
+      "set": "synthetic: text page",
+      "images": 50,
+      "rejected before %": 100.0,
+      "rejected in notebook 05 %": 100.0,
+      "rejected now %": 100.0
+    },
+    {
+      "set": "synthetic: chart screenshot",
+      "images": 50,
+      "rejected before %": 98.0,
+      "rejected in notebook 05 %": 98.0,
+      "rejected now %": 98.0
+    },
+    {
+      "set": "synthetic: random noise",
+      "images": 50,
+      "rejected before %": 100.0,
+      "rejected in notebook 05 %": 100.0,
+      "rejected now %": 100.0
+    },
+    {
+      "set": "synthetic: colour gradient",
+      "images": 50,
+      "rejected before %": 100.0,
+      "rejected in notebook 05 %": 100.0,
+      "rejected now %": 100.0
+    },
+    {
+      "set": "synthetic: flat colour",
+      "images": 50,
+      "rejected before %": 100.0,
+      "rejected in notebook 05 %": 100.0,
+      "rejected now %": 100.0
+    }
+  ],
+  "title_type_check": [
+    {
+      "type in the title": "barred spiral",
+      "photos": 6,
+      "predicted class in this family %": 33.3
+    },
+    {
+      "type in the title": "spiral",
+      "photos": 44,
+      "predicted class in this family %": 56.8
+    },
+    {
+      "type in the title": "edge-on",
+      "photos": 2,
+      "predicted class in this family %": 100.0
+    },
+    {
+      "type in the title": "smooth",
+      "photos": 2,
+      "predicted class in this family %": 50.0
+    },
+    {
+      "type in the title": "merging / disturbed",
+      "photos": 10,
+      "predicted class in this family %": 60.0
+    }
+  ],
+  "use_in_app": true
+}
