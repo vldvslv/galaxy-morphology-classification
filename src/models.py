@@ -9,7 +9,9 @@ ARCHITECTURES = ("mobilenetv2", "vgg16")
 
 # Name of the first base layer that becomes trainable in fine-tuning (stage 2).
 # MobileNetV2: layer 107 of 154 onwards, i.e. blocks 12-16 and the final 1x1
-#              conv (16 layers with weights, 1.78 M parameters without BatchNorm).
+#              conv (16 layers with weights, 1.78 M parameters without BatchNorm;
+#              unfreeze_top reports 31 because it also counts the ReLU, Add and
+#              padding layers in this range, which have no weights).
 # VGG16:       only the last convolutional block (block5_conv1..3, 7.08 M parameters).
 FINE_TUNE_FROM = {
     "mobilenetv2": "block_12_expand",
