@@ -3,8 +3,8 @@
   "svm": {
     "C": 3.0,
     "kernel": "rbf",
-    "gamma": 1.1959102965318198,
-    "support_vectors": 489,
+    "gamma": 1.1958172430061615,
+    "support_vectors": 490,
     "min_decision": 0.0,
     "min_dark_border": 0.3
   },
@@ -18,8 +18,8 @@
   "holdout_galaxy_photos_rejected_now": 42,
   "holdout_galaxy_photos_rejected_rate_before": 0.7563636363636363,
   "holdout_galaxy_photos_rejected_rate_now": 0.15272727272727274,
-  "holdout_everyday_pictures": 192,
-  "holdout_everyday_rejected_now": 192,
+  "holdout_everyday_pictures": 191,
+  "holdout_everyday_rejected_now": 191,
   "holdout_other_astronomy": 147,
   "holdout_other_astronomy_rejected_before": 140,
   "holdout_other_astronomy_rejected_now": 136,
@@ -32,6 +32,9 @@
   "test_galaxies_rejected_now": 3,
   "test_galaxies_rejected_rate_now": 0.0011363636363636363,
   "commons_galaxy_photos_of_notebook_05_rejected_now": 0.16666666666666663,
+  "strict_holdout_galaxy_photos": 250,
+  "strict_holdout_rejected_rate_before": 0.736,
+  "strict_holdout_rejected_rate_now": 0.14,
   "holdout_per_group": [
     {
       "set": "galaxy photo",
@@ -148,7 +151,7 @@
     {
       "set": "everyday picture",
       "group": "handwriting",
-      "images": 9,
+      "images": 8,
       "accepted before %": 0.0,
       "accepted now %": 0.0
     },
@@ -218,7 +221,7 @@
     {
       "set": "everyday picture",
       "group": "all",
-      "images": 192,
+      "images": 191,
       "accepted before %": 0.0,
       "accepted now %": 0.0
     }
