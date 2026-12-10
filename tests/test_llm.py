@@ -3,11 +3,12 @@
 import io
 import urllib.error
 
+import numpy as np
 import pytest
 
 from src.config import CLASS_NAMES
 from src.galaxy_info import FACTS, FALLBACK_DESCRIPTIONS
-from src.llm import build_messages, describe, is_low_confidence
+from src.llm import OTHER_TELESCOPE_NOTE, build_messages, describe, image_notes, is_low_confidence
 
 
 def fake_reply(text):
@@ -90,3 +91,52 @@ def test_unknown_class_raises():
 @pytest.mark.parametrize("confidence, low", [(0.2, True), (0.4999, True), (0.5, False), (0.97, False)])
 def test_low_confidence_threshold(confidence, low):
     assert is_low_confidence(confidence) is low
+
+
+# ---------------------------------------------------------------- notes about one image
+def probs_with(top, second, top_class=5, second_class=6):
+    p = np.full(10, (1 - top - second) / 8)
+    p[top_class], p[second_class] = top, second
+    return p
+
+
+def centred_map(row=3, col=3):
+    cam = np.zeros((7, 7))
+    cam[row, col] = 1
+    return cam
+
+
+@pytest.mark.parametrize("top, word", [(0.95, "very high"), (0.8, "high (70"), (0.6, "moderate"), (0.4, "low")])
+def test_notes_put_the_confidence_into_buckets(top, word):
+    notes = image_notes(probs_with(top, 0.05), centred_map())
+    assert word in notes[0]
+
+
+def test_second_class_is_named_only_when_it_is_likely():
+    assert any(CLASS_NAMES[6] in n for n in image_notes(probs_with(0.6, 0.3), centred_map()))
+    assert not any(CLASS_NAMES[6] in n for n in image_notes(probs_with(0.9, 0.05), centred_map()))
+
+
+def test_notes_say_where_the_grad_cam_map_is_strongest():
+    assert "in the centre" in image_notes(probs_with(0.9, 0.05), centred_map(3, 4))[-1]
+    assert "away from the centre" in image_notes(probs_with(0.9, 0.05), centred_map(0, 6))[-1]
+
+
+def test_same_outcome_gives_the_same_notes():
+    # Different exact numbers, same buckets: the cached description can be reused.
+    assert image_notes(probs_with(0.91, 0.05), centred_map()) == image_notes(probs_with(0.97, 0.01), centred_map())
+
+
+def test_other_telescope_note_reaches_the_prompt_and_the_fallback():
+    notes = image_notes(probs_with(0.9, 0.05), centred_map(), other_telescope=True)
+    user = build_messages(CLASS_NAMES[5], False, (), notes)[1]["content"]
+    assert "Notes about this image" in user and "another telescope" in user
+    fallback = describe(CLASS_NAMES[5], False, notes=notes)
+    assert fallback.text.startswith(OTHER_TELESCOPE_NOTE)
+
+
+def test_notes_are_sent_to_the_model():
+    call = fake_reply("text")
+    notes = image_notes(probs_with(0.6, 0.3), centred_map())
+    describe(CLASS_NAMES[5], False, api_key="k", call=call, notes=notes)
+    assert all(n in call.messages[1]["content"] for n in notes)
