@@ -172,6 +172,9 @@ def show_rejection(result, label):
             "The classifier only knows ten kinds of galaxies, so instead of guessing a class for this "
             "picture the app stops here. Try one of the example images, or a galaxy cut-out from a sky "
             "survey (for example the [Legacy Surveys viewer](https://www.legacysurvey.org/viewer)).")
+        st.caption("If this is a real galaxy photo from another telescope: such photos are accepted when the "
+                   "galaxy sits on dark sky. Close-ups in which the galaxy fills the whole frame are often "
+                   "rejected; a version with more sky around the galaxy may work.")
 
 
 def show_result(result, label):
