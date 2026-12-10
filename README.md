@@ -8,6 +8,9 @@ shows a **Grad-CAM** map of what the network looked at, writes a short **descrip
 type with a language model**, and **refuses images that are not galaxies**. Galaxy photos from other
 telescopes (Hubble, JWST, ground-based) are recognised as galaxies too and classified with a warning.
 
+**Author:** Vladyslav Kovalenko (UID 48995) · individual project for the Deep Learning course (lab
+instructor Suneet Kumar Gupta), 2026/27.
+
 **Live app:** https://galaxy-classifier-vk.streamlit.app
 
 ![The app: upload or click an example](docs/screenshots/app_home.jpg)
@@ -124,8 +127,8 @@ All figures are in `reports/figures/`; the numbers are in `reports/*_test_metric
 
 1. **Choose an image:** upload a JPG/JPEG/PNG file or click one of ten example galaxies (one test image per class,
    `app/examples/`).
-2. **Checks:** empty, damaged, non-image or too small files and images that are not galaxies are stopped with
-   *"This does not look like a galaxy image"* and a short reason.
+2. **Checks:** empty, damaged, non-image, too small or too large files are stopped with *"This file cannot be
+   used"*, images that are not galaxies with *"This does not look like a galaxy image"*, each with a short reason.
 3. **Result:** a preview, the predicted class, the confidence in %, the top-3 classes with probability bars,
    a warning when the confidence is below 50 %, a warning when the photo comes from another telescope,
    and the Grad-CAM map.
@@ -174,12 +177,18 @@ input first (`src/ood.py`, `notebooks/05_app_assets.ipynb`):
 | Wikimedia Commons: dogs, cats, rooms, chest X-rays, text documents, screenshots, colourful pictures | 191 | 100 % | **100 %** | 6.8 % |
 | synthetic: text pages, chart screenshots, noise, colour gradients, flat colours | 250 | 99.6 % | **99.6 %** | 0.8 % |
 | **all non-galaxy images** | **1,641** | 1,639 (99.88 %) | **1,639 (99.88 %)** | 112 (6.83 %) |
-| new everyday pictures (16 other topics, e.g. hurricanes from space, spiral shells, night sky, latte art) | 192 | 100 % | **100 %** | – |
+| new everyday pictures (16 other topics, e.g. hurricanes from space, spiral shells, night sky, latte art) | 191 | 100 % | **100 %** | – |
 | other astronomy: nebulae, star clusters, stars, planets | 147 | 95.2 % | **92.5 %** | – |
 | **galaxy photos from other telescopes** (rejected; lower is better) | **275** | 75.6 % | **15.3 %** | – |
 
 All numbers are rejection rates. \* reject if the top probability is below its 0.5th percentile on validation
 galaxies (0.285).
+
+The galaxy photos were split in half by the catalogue number in the title; photos without a number could not be
+grouped, so a few holdout photos show the same galaxy as a tuning photo (for example "Antenna Galaxies" and
+NGC 4038). Without these 25 photos (same name after translating common names, or almost identical features),
+the **strict holdout of 250 photos** gives 73.6 % rejected before and **14.0 %** now, so the result does not
+depend on them.
 
 Galaxy photos from other telescopes by archive (rejected before → now): ESA/Hubble 128 photos, 75.8 % → 15.6 %;
 ESA/Webb 25, 100 % → 20 %; ESO 47, 87.2 % → 19.1 %; NOIRLab 75, 60 % → 10.7 %. The groups follow the archive
@@ -311,11 +320,13 @@ Without the file the app still works and shows the pre-written descriptions.
 python -m pytest -q
 ```
 
-108 tests (about 1–3 minutes on a laptop CPU, most of it for the tests with the trained model):
+116 tests (about 1–3 minutes on a laptop CPU, most of it for the tests with the trained model):
 
 - `tests/test_predict.py` – output format, probabilities sum to 1, top-k order, greyscale/RGBA/non-square
   inputs, clear errors for wrong types and too small images, the trained model on real data;
-- `tests/test_inputs.py` – empty, non-image, damaged and too small files, flat images, the detector
+- `tests/test_data.py` – duplicate groups, dropping conflicting copies, the group-aware split keeps
+  neighbours together, has the right sizes and is reproducible;
+- `tests/test_inputs.py` – empty, non-image, damaged, too small and too large files, EXIF rotation, flat images, the detector
   (threshold, save/load), the Grad-CAM pass gives the same probabilities as the model,
   **every example galaxy is accepted and classified correctly**, **real pictures (dog, cat, room, painting, chest X-ray,
   text document, screenshot) and synthetic images are rejected**;
@@ -394,7 +405,7 @@ To deploy your own copy: fork the repository, sign in at https://share.streamlit
   pictures (nebulae, planets, star clusters) are taken for galaxies, so the check is strong but not perfect.
 - **The second chance was fitted on a few hundred images.** 284 galaxy photos and about 800 other pictures;
   kinds of pictures that are in none of the sets may behave differently. The new images are downloaded from
-  their archives by address, so a re-run depends on those addresses staying online (6 of 1,720 failed already).
+  their archives by address, so a re-run depends on those addresses staying online (7 of 1,720 failed already).
 - **Grad-CAM is coarse** (7×7) and shows correlation, not a full explanation of the decision.
 - **The description comes from a language model.** It is grounded in checked notes, but it can still phrase
   things imprecisely. About the picture itself it only knows a few coarse notes (confidence level, second class,
