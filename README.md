@@ -5,7 +5,8 @@ morphology classes it belongs to (spiral, barred spiral, smooth round, edge-on, 
 Two ImageNet-pretrained convolutional networks, **MobileNetV2** and **VGG16**, are fine-tuned on
 the Galaxy10 DECaLS dataset and compared. The chosen model runs in a **Streamlit** app that also
 shows a **Grad-CAM** map of what the network looked at, writes a short **description of the galaxy
-type with a language model**, and **refuses images that are not galaxies**.
+type with a language model**, and **refuses images that are not galaxies**. Galaxy photos from other
+telescopes (Hubble, JWST, ground-based) are recognised as galaxies too and classified with a warning.
 
 **Live app:** https://galaxy-classifier-vk.streamlit.app
 
@@ -126,8 +127,10 @@ All figures are in `reports/figures/`; the numbers are in `reports/*_test_metric
 2. **Checks:** empty, damaged, non-image or too small files and images that are not galaxies are stopped with
    *"This does not look like a galaxy image"* and a short reason.
 3. **Result:** a preview, the predicted class, the confidence in %, the top-3 classes with probability bars,
-   a warning when the confidence is below 50 %, and the Grad-CAM map.
-4. **Description:** 2–3 short paragraphs about the galaxy type from a language model, or a pre-written text.
+   a warning when the confidence is below 50 %, a warning when the photo comes from another telescope,
+   and the Grad-CAM map.
+4. **Description:** 2–3 short paragraphs about the galaxy type and this image from a language model, or a
+   pre-written text.
 5. **About the model:** test metrics and the numbers of the "not a galaxy" check, read from `reports/`;
    a disclaimer that the app is for academic use only.
 
@@ -151,27 +154,52 @@ input first (`src/ood.py`, `notebooks/05_app_assets.ipynb`):
    (Lee et al., 2018). Galaxies land close, other pictures far away.
 3. **Threshold:** the 99.5th percentile of the distances of the **validation** galaxies (76.1), so about 0.5 %
    of real galaxies are rejected by design. Neither the test galaxies nor the non-galaxy images were used to set it.
+4. **Second chance for galaxy photos from other telescopes** (`notebooks/06_other_telescopes.ipynb`).
+   Photos from Hubble, JWST or ground-based telescopes look different from the DECaLS cut-outs (resolution,
+   colours, framing), so the distance check rejected most of them. An image that fails the distance check is
+   still accepted if a support vector machine (RBF kernel) on the same 1,280 features says "galaxy photo"
+   **and** at least 30 % of the image border is dark sky. The SVM was trained on 284 galaxy photos against
+   196 everyday pictures and 620 other astronomy pictures (nebulae, star clusters, stars, planets); the
+   setting was chosen on this tuning half only. Such images are classified with a warning that the class is
+   less reliable.
 
-**Evaluation** on images never used for fitting:
+**Evaluation** on images never used for fitting or for choosing a setting:
 
-| images | count | rejected by the app | rejected by a confidence threshold* |
-|---|---:|---:|---:|
-| Galaxy10 **test galaxies** | 2,640 | **12 (0.45 %)** | 19 (0.72 %) |
-| dogs, cats (`cats_vs_dogs`) | 600 | 100 % | 12.2 % |
-| flowers (`oxford_flowers102`) | 300 | 99.7 % | 1.3 % |
-| everyday objects (`imagenette`) | 300 | 100 % | 6.7 % |
-| Wikimedia Commons: dogs, cats, rooms, chest X-rays, text documents, screenshots, colourful pictures | 191 | 100 % | 6.8 % |
-| synthetic: text pages, chart screenshots, noise, colour gradients, flat colours | 250 | 99.6 % | 0.8 % |
-| **all non-galaxy images** | **1,641** | **1,639 (99.88 %)** | 112 (6.83 %) |
-| other astronomy (reported separately): Hubble galaxy photos / nebulae / Moon | 24 / 12 / 12 | 62.5 % / 100 % / 100 % | 0 % / 0 % / 8.3 % |
+| images | count | distance check only (notebook 05) | **the app now** | confidence threshold* |
+|---|---:|---:|---:|---:|
+| Galaxy10 **test galaxies** | 2,640 | 12 (0.45 %) | **3 (0.11 %)** | 19 (0.72 %) |
+| dogs, cats (`cats_vs_dogs`) | 600 | 100 % | **100 %** | 12.2 % |
+| flowers (`oxford_flowers102`) | 300 | 99.7 % | **99.7 %** | 1.3 % |
+| everyday objects (`imagenette`) | 300 | 100 % | **100 %** | 6.7 % |
+| Wikimedia Commons: dogs, cats, rooms, chest X-rays, text documents, screenshots, colourful pictures | 191 | 100 % | **100 %** | 6.8 % |
+| synthetic: text pages, chart screenshots, noise, colour gradients, flat colours | 250 | 99.6 % | **99.6 %** | 0.8 % |
+| **all non-galaxy images** | **1,641** | 1,639 (99.88 %) | **1,639 (99.88 %)** | 112 (6.83 %) |
+| new everyday pictures (16 other topics, e.g. hurricanes from space, spiral shells, night sky, latte art) | 192 | 100 % | **100 %** | – |
+| other astronomy: nebulae, star clusters, stars, planets | 147 | 95.2 % | **92.5 %** | – |
+| **galaxy photos from other telescopes** (rejected; lower is better) | **275** | 75.6 % | **15.3 %** | – |
 
-\* reject if the top probability is below its 0.5th percentile on validation galaxies (0.285).
+All numbers are rejection rates. \* reject if the top probability is below its 0.5th percentile on validation
+galaxies (0.285).
 
-The two accepted non-galaxy images were a flower and a synthetic chart (`reports/figures/ood_missed.jpg`).
-The full table with AUROC values is in `reports/ood_results.csv`; the Commons file names and licences are in
-`reports/ood_wikimedia_sources.csv`.
+Galaxy photos from other telescopes by archive (rejected before → now): ESA/Hubble 128 photos, 75.8 % → 15.6 %;
+ESA/Webb 25, 100 % → 20 %; ESO 47, 87.2 % → 19.1 %; NOIRLab 75, 60 % → 10.7 %. The groups follow the archive
+the image comes from, which occasionally hosts images from another telescope. Still rejected are mostly photos
+in which the galaxy fills the whole frame, so there is no dark border.
+
+The second chance did not accept any of the 1,641 non-galaxy images of notebook 05; the two accepted ones are the
+same flower and synthetic chart as before (`reports/figures/ood_missed.jpg`). Its price is a few more
+accepted astronomy pictures that are not galaxies (7.5 % instead of 4.8 %). The full tables are in
+`reports/ood_results.csv` and `reports/other_telescope_metrics.json`; the new images with their sources and
+licences (CC BY 4.0 for ESA/Hubble, ESA/Webb, ESO, NOIRLab; Commons licences per file) are listed in
+`data/external/sources.csv`.
 
 ![Distances of galaxies and other images](reports/figures/ood_distance_histogram.png)
+
+![Galaxy photos from other telescopes: accepted with the second chance (top) and still rejected (bottom)](reports/figures/other_telescope_examples.jpg)
+
+The classes of such photos are much less reliable than on Galaxy10. As a rough check, for accepted holdout
+photos whose title names the type, the predicted class was in the right family for 25 of 44 "spiral",
+2 of 6 "barred spiral" and 6 of 10 "interacting/merging" photos.
 
 ## Grad-CAM
 
@@ -196,8 +224,14 @@ is built, well-known examples, and what to look for in the image (`src/llm.py`).
   The model is told to use only these facts and not to mention any others.
 - **Uncertainty:** when the confidence is below 50 %, the request says so and lists the other likely classes;
   the description then starts by saying that the classifier is unsure.
-- **Caching:** the request depends only on the class (and on the alternatives when unsure), so each text is
-  generated once and cached (`st.cache_data`).
+- **This image:** the request also carries a few coarse notes about the uploaded image (`image_notes`): the
+  confidence level in four buckets (below 50 %, 50–70 %, 70–90 %, 90 % or more), the second most likely class if
+  its probability is at least 15 %, whether the Grad-CAM map is strongest in the centre or away from it, and
+  whether the photo comes from another telescope. The model is told not to describe anything about the image
+  beyond these notes, so the last paragraph fits the picture without inventing details.
+- **Caching:** the request depends only on the class, the alternatives when unsure and these bucketed notes, so
+  there are few different requests; each text is generated once and cached (`st.cache_data`), which keeps the
+  free API limit safe.
 - **Fallback:** without an API key, without network or when the rate limit is reached, the app shows the
   pre-written description of the class with a note. The app therefore always works.
 - **Key handling:** the key is read with `st.secrets` (Streamlit Cloud secrets or the local
@@ -216,7 +250,8 @@ is built, well-known examples, and what to look for in the image (`src/llm.py`).
 │   ├── 02_mobilenetv2.ipynb   training and evaluation of MobileNetV2
 │   ├── 03_vgg16.ipynb         training and evaluation of VGG16
 │   ├── 04_compare.ipynb       comparison table and choice of the model
-│   └── 05_app_assets.ipynb    "not a galaxy" detector and its evaluation, app examples, Grad-CAM
+│   ├── 05_app_assets.ipynb    "not a galaxy" detector and its evaluation, app examples, Grad-CAM
+│   └── 06_other_telescopes.ipynb  second chance for galaxy photos from other telescopes and its evaluation
 ├── src/
 │   ├── config.py              class names, dataset URL and checksum, image size, paths
 │   ├── data.py                download, HDF5 loading, duplicate search, split, tf.data pipeline
@@ -226,11 +261,12 @@ is built, well-known examples, and what to look for in the image (`src/llm.py`).
 │   ├── plots.py               all training figures
 │   ├── predict.py             prediction for one PIL image
 │   ├── explain.py             probabilities, features and Grad-CAM in one pass
-│   ├── ood.py                 upload checks and the Mahalanobis "not a galaxy" detector
+│   ├── ood.py                 upload checks, the Mahalanobis "not a galaxy" detector, the other-telescope check
 │   ├── galaxy_info.py         checked notes and fallback descriptions for the ten classes
 │   └── llm.py                 Groq request with fallback
 ├── tests/                     unit tests (pytest) and small test images
-├── models/                    mobilenetv2.keras (app model) and galaxy_detector.npz
+├── data/                      split indices and data/external/sources.csv (new images, sources, licences)
+├── models/                    mobilenetv2.keras (app model), galaxy_detector.npz, other_telescope_check.npz
 ├── reports/                   metrics (.json, .csv) and figures
 ├── poster/                    poster.pdf and the script that builds it
 ├── docs/screenshots/          app screenshots
@@ -275,7 +311,7 @@ Without the file the app still works and shows the pre-written descriptions.
 python -m pytest -q
 ```
 
-75 tests (about 1–3 minutes on a laptop CPU, most of it for the tests with the trained model):
+108 tests (about 1–3 minutes on a laptop CPU, most of it for the tests with the trained model):
 
 - `tests/test_predict.py` – output format, probabilities sum to 1, top-k order, greyscale/RGBA/non-square
   inputs, clear errors for wrong types and too small images, the trained model on real data;
@@ -283,8 +319,13 @@ python -m pytest -q
   (threshold, save/load), the Grad-CAM pass gives the same probabilities as the model,
   **every example galaxy is accepted and classified correctly**, **real pictures (dog, cat, room, painting, chest X-ray,
   text document, screenshot) and synthetic images are rejected**;
+- `tests/test_other_telescopes.py` – the dark-border rule, the NumPy SVM decision equals scikit-learn,
+  save/load, the second chance is used only after the distance check fails, **five galaxy photos from
+  ESA/Hubble, ESA/Webb, ESO and NOIRLab are accepted** (`tests/data/other_telescopes/`, CC BY 4.0),
+  **the real non-galaxy photos are still rejected with the second chance**, RGBA/greyscale/palette PNGs;
 - `tests/test_llm.py` – fallback without a key, on rate limit, network errors and empty answers; the prompt
-  contains the notes and the uncertainty; the low-confidence threshold;
+  contains the notes and the uncertainty; the low-confidence threshold; the bucketed notes about the image
+  (confidence level, second class, Grad-CAM focus, other telescope) reach the prompt and the fallback;
 - `tests/test_secrets.py` – no Groq key in any file git would commit, `.streamlit/secrets.toml` is ignored,
   the app reads the key from the secrets.
 
@@ -304,6 +345,9 @@ The tests that need the trained model are skipped if `models/*.keras` or `models
    3. `04_compare.ipynb` builds the comparison table and copies the chosen model to `models/`.
    4. `05_app_assets.ipynb` fits the "not a galaxy" detector, evaluates it and exports the app examples
       (about 15 minutes, most of it for downloading the comparison datasets).
+   5. `06_other_telescopes.ipynb` downloads the images listed in `data/external/sources.csv`, chooses and fits
+      the second chance for galaxy photos from other telescopes and evaluates it (about 15 minutes; it clones
+      the repository into the Colab session and does not need Google Drive).
 
 GPU results can differ slightly between runs because some cuDNN operations are not deterministic,
 even with all seeds fixed.
@@ -343,13 +387,18 @@ To deploy your own copy: fork the repository, sign in at https://share.streamlit
 - **Some classes are hard even for people.** Disturbed vs. Merging, Unbarred Loose vs. Tight Spiral vs.
   Barred Spiral, and Edge-on with vs. without Bulge differ by small details. The labels come from volunteer
   votes, so for borderline galaxies the "true" label itself is uncertain.
-- **Only Galaxy10-like images.** The model was trained on DESI Legacy Surveys cut-outs with the galaxy in the
-  centre. The "not a galaxy" check also rejects many real galaxy photos from other telescopes (15 of 24 Hubble
-  images in the evaluation), because they look different from the training images. Two of 1,641 non-galaxy
-  test images passed the check, so it is strong but not perfect.
+- **Trained on Galaxy10-like images only.** The model was trained on DESI Legacy Surveys cut-outs with the
+  galaxy in the centre. Galaxy photos from other telescopes are now accepted much more often (15.3 % rejected
+  instead of 75.6 %), but their class is a rough guess, and photos where the galaxy fills the whole frame are
+  still often rejected. Two of 1,641 non-galaxy test images pass the check, and about 7.5 % of other astronomy
+  pictures (nebulae, planets, star clusters) are taken for galaxies, so the check is strong but not perfect.
+- **The second chance was fitted on a few hundred images.** 284 galaxy photos and about 800 other pictures;
+  kinds of pictures that are in none of the sets may behave differently. The new images are downloaded from
+  their archives by address, so a re-run depends on those addresses staying online (6 of 1,720 failed already).
 - **Grad-CAM is coarse** (7×7) and shows correlation, not a full explanation of the decision.
 - **The description comes from a language model.** It is grounded in checked notes, but it can still phrase
-  things imprecisely; it describes the class, not the individual galaxy in the picture.
+  things imprecisely. About the picture itself it only knows a few coarse notes (confidence level, second class,
+  where Grad-CAM points, other telescope), not what the galaxy looks like in detail.
 - **Neighbour grouping stops at 60 arcsec.** A cut-out is 67 arcsec wide, so the few pairs 60–67 arcsec
   apart overlap by a thin edge and may still land in different splits.
 - **VGG16 was stopped by the epoch limit** (its best epoch was the last one, 43), so it might improve a little
@@ -377,6 +426,12 @@ To deploy your own copy: fork the repository, sign in at https://share.streamlit
 - **Images for testing the "not a galaxy" check:** TensorFlow Datasets `cats_vs_dogs`, `oxford_flowers102`,
   `imagenette`; freely licensed photos from Wikimedia Commons (authors and licences in
   `reports/ood_wikimedia_sources.csv` and `tests/data/not_galaxies/sources.csv`).
+- **Galaxy photos from other telescopes and other astronomy pictures** (testing and fitting the second chance;
+  not redistributed except five small test copies in `tests/data/other_telescopes/`): ESA/Hubble & NASA,
+  ESA/Webb (NASA, ESA, CSA), ESO and NOIRLab/NSF/AURA, all under
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); the full credit line of each image is on its page,
+  linked in `data/external/sources.csv`. Everyday pictures from Wikimedia Commons, licences per file in the same list.
+- **Support vector machine:** scikit-learn `SVC` (Pedregosa, F. et al., 2011, *JMLR* 12, 2825–2830).
 - **Class notes:** sources listed in `src/galaxy_info.py` (Galaxy Zoo DECaLS paper, NASA Science, ESA/Hubble, ESO).
 
 Acknowledgement text requested by the dataset authors:
@@ -389,4 +444,6 @@ Acknowledgement text requested by the dataset authors:
 ## License
 
 The code is released under the [MIT License](LICENSE). The Galaxy10 DECaLS data are licensed separately
-under CC BY 4.0 by their authors (see above); the Wikimedia Commons test images keep their own licences.
+under CC BY 4.0 by their authors (see above); the Wikimedia Commons test images keep their own licences, and the
+five test images from ESA/Hubble, ESA/Webb, ESO and NOIRLab are under CC BY 4.0 with the credits in
+`tests/data/other_telescopes/sources.csv`.

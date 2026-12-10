@@ -11,3 +11,13 @@
 
 The VGG16 model (59.0 MB, test accuracy 0.7633) is not stored here; it is kept on Google Drive
 (`MyDrive/Galaxy Project/models/vgg16.keras`) and can be recreated with `notebooks/03_vgg16.ipynb`.
+
+# Checks used by the web app
+
+- `galaxy_detector.npz` (6.2 MB) – the "not a galaxy" detector from `notebooks/05_app_assets.ipynb`: one mean
+  feature vector per class, the shared inverse covariance matrix and the threshold. Load it with
+  `src.ood.GalaxyDetector.load`.
+- `other_telescope_check.npz` (1.1 MB) – the second chance for galaxy photos from other telescopes from
+  `notebooks/06_other_telescopes.ipynb`: the support vectors of an RBF support vector machine, their weights,
+  intercept, gamma and the two thresholds (decision ≥ 0, dark border ≥ 30 %). Plain arrays, no pickled
+  scikit-learn object; load it with `src.ood.OtherTelescopeCheck.load`.
