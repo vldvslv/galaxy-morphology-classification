@@ -16,6 +16,17 @@ photo of a dog. Two layers of checks stop that:
 
 The maximum softmax probability is a much weaker signal: the model can be 99 %
 "sure" about a cat. notebooks/05_app_assets.ipynb compares both on numbers.
+
+3. A second chance for galaxy photos from other telescopes (OtherTelescopeCheck).
+   Hubble, JWST or ground-based photos of galaxies look different from the
+   DECaLS cut-outs (resolution, colours, framing), so many of them are far from
+   the training galaxies and the distance check rejects them. A support vector
+   machine on the same features, trained on such photos against everyday
+   pictures and other astronomy pictures (nebulae, star clusters, planets),
+   accepts them again, but only if most of the image border is dark sky. These
+   images are classified with a warning that the class is less reliable.
+   notebooks/06_other_telescopes.ipynb fits it and measures it on images that
+   were not used for fitting.
 """
 
 import io
@@ -38,11 +49,22 @@ class InvalidImageError(ValueError):
     """The uploaded file cannot be used as an image; the message is shown to the user."""
 
 
+# Kinds of accepted images.
+GALAXY10_LIKE = "galaxy10"              # close to the training galaxies
+OTHER_TELESCOPE = "other_telescope"    # a galaxy photo unlike the DECaLS cut-outs
+
+# Border of the model input (pixels of the 224x224 square) used by dark_border_fraction,
+# and the grey level below which a pixel counts as dark sky.
+BORDER = 22
+DARK_LEVEL = 50
+
+
 @dataclass
 class Verdict:
     is_galaxy: bool
     reason: str        # empty when is_galaxy is True
     distance: float    # Mahalanobis distance, nan if the feature check did not run
+    kind: str = ""     # GALAXY10_LIKE or OTHER_TELESCOPE when is_galaxy is True
 
 
 def open_upload(data):
@@ -125,12 +147,88 @@ class GalaxyDetector:
             return cls(stored["means"], stored["precision"], float(stored["threshold"]))
 
 
-def assess(image, features, detector):
-    """Combine the flat-colour check and the feature-distance check into one verdict."""
+def dark_border_fraction(pixels):
+    """Share of the border pixels of an (H, W, 3) image in 0..255 that are dark sky.
+
+    Galaxy photos have the galaxy in the middle of a dark sky; everyday photos
+    rarely have a dark frame. Grey levels use the ITU-R 601 weights (as PIL "L").
+    """
+    grey = np.asarray(pixels, dtype=np.float32) @ np.array([0.299, 0.587, 0.114], dtype=np.float32)
+    b = BORDER
+    border = np.concatenate([grey[:b].ravel(), grey[-b:].ravel(), grey[b:-b, :b].ravel(), grey[b:-b, -b:].ravel()])
+    return float(np.mean(border < DARK_LEVEL))
+
+
+class OtherTelescopeCheck:
+    """RBF support vector machine on L2-normalised features, plus a dark-border rule.
+
+    Stored as plain arrays (support vectors, their weights, intercept, gamma),
+    so the app computes the decision value with NumPy and needs no pickled
+    scikit-learn object.
+    """
+
+    def __init__(self, support_vectors, dual_coef, intercept, gamma,
+                 min_decision=0.0, min_dark_border=0.3):
+        self.support_vectors = np.asarray(support_vectors, dtype=np.float64)  # (S, C)
+        self.dual_coef = np.asarray(dual_coef, dtype=np.float64)              # (S,)
+        self.intercept = float(intercept)
+        self.gamma = float(gamma)
+        self.min_decision = float(min_decision)
+        self.min_dark_border = float(min_dark_border)
+
+    @staticmethod
+    def normalise(features):
+        f = np.atleast_2d(np.asarray(features, dtype=np.float64))
+        return f / np.maximum(np.linalg.norm(f, axis=1, keepdims=True), 1e-12)
+
+    @classmethod
+    def fit(cls, galaxy_features, other_features, C=3.0, **thresholds):
+        """Fit on galaxy photos (label 1) against everything else (label 0)."""
+        from sklearn.svm import SVC
+
+        x = np.r_[cls.normalise(galaxy_features), cls.normalise(other_features)]
+        y = np.r_[np.ones(len(galaxy_features)), np.zeros(len(other_features))]
+        svm = SVC(C=C, kernel="rbf", gamma="scale", class_weight="balanced").fit(x, y)
+        return cls(svm.support_vectors_, svm.dual_coef_[0], svm.intercept_[0], svm._gamma, **thresholds)
+
+    def decision(self, features):
+        """SVM decision value: above 0 means "looks like a galaxy photo"."""
+        f = self.normalise(features)
+        squared = (np.sum(f ** 2, axis=1)[:, None] + np.sum(self.support_vectors ** 2, axis=1)[None, :]
+                   - 2 * f @ self.support_vectors.T)
+        return np.exp(-self.gamma * np.maximum(squared, 0)) @ self.dual_coef + self.intercept
+
+    def accepts(self, features, dark_border):
+        return (self.decision(features) >= self.min_decision) & (np.asarray(dark_border) >= self.min_dark_border)
+
+    def save(self, path):
+        np.savez_compressed(path, support_vectors=self.support_vectors.astype(np.float32),
+                            dual_coef=self.dual_coef, intercept=self.intercept, gamma=self.gamma,
+                            min_decision=self.min_decision, min_dark_border=self.min_dark_border)
+
+    @classmethod
+    def load(cls, path):
+        with np.load(path) as s:
+            return cls(s["support_vectors"], s["dual_coef"], float(s["intercept"]), float(s["gamma"]),
+                       float(s["min_decision"]), float(s["min_dark_border"]))
+
+
+def assess(image, features, detector, other=None, model_input=None):
+    """Combine the flat-colour check, the feature-distance check and, if given,
+    the second chance for galaxy photos from other telescopes into one verdict.
+
+    model_input: the (224, 224, 3) square the model saw, needed for the dark-border rule.
+    """
     reason = blank_image_reason(image)
     if reason:
         return Verdict(False, reason, float("nan"))
     distance = float(detector.distance(features)[0])
-    if distance > detector.threshold:
-        return Verdict(False, "Its features are far from every galaxy class the model was trained on.", distance)
-    return Verdict(True, "", distance)
+    if distance <= detector.threshold:
+        return Verdict(True, "", distance, GALAXY10_LIKE)
+    reason = "Its features are far from every galaxy class the model was trained on."
+    if other is not None and model_input is not None:
+        if bool(other.accepts(features, [dark_border_fraction(model_input)])[0]):
+            return Verdict(True, "", distance, OTHER_TELESCOPE)
+        reason = ("Its features are far from every galaxy class the model was trained on, and it does "
+                  "not look like a galaxy photo from another telescope either.")
+    return Verdict(False, reason, distance)
