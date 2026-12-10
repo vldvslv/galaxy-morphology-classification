@@ -19,13 +19,16 @@ if str(REPO_ROOT) not in sys.path:
 
 from src.config import CLASS_NAMES, MODELS_DIR, REPORTS_DIR, SHORT_NAMES  # noqa: E402
 from src.explain import analyse, overlay_heatmap  # noqa: E402
-from src.llm import DEFAULT_MODEL, LOW_CONFIDENCE, describe, is_low_confidence  # noqa: E402
-from src.ood import NOT_A_GALAXY, GalaxyDetector, InvalidImageError, assess, open_upload  # noqa: E402
+from src.llm import DEFAULT_MODEL, LOW_CONFIDENCE, describe, image_notes, is_low_confidence  # noqa: E402
+from src.ood import (NOT_A_GALAXY, OTHER_TELESCOPE, GalaxyDetector, InvalidImageError,  # noqa: E402
+                     OtherTelescopeCheck, assess, open_upload)
 from src.predict import load_model, preprocess_image  # noqa: E402
 
 EXAMPLES_DIR = REPO_ROOT / "app" / "examples"
 MODEL_PATH = MODELS_DIR / "mobilenetv2.keras"
 DETECTOR_PATH = MODELS_DIR / "galaxy_detector.npz"
+OTHER_CHECK_PATH = MODELS_DIR / "other_telescope_check.npz"
+OTHER_METRICS_PATH = REPORTS_DIR / "other_telescope_metrics.json"
 CENTRE_CROP_NOTE = "The image is not square, so only its centred square part was classified."
 
 st.set_page_config(page_title="Galaxy Morphology Classifier", page_icon="🌌", layout="wide")
@@ -42,11 +45,22 @@ def get_detector():
     return GalaxyDetector.load(DETECTOR_PATH)
 
 
+@st.cache_resource
+def get_other_check():
+    """The second chance for galaxy photos from other telescopes, if notebook 06 approved it."""
+    if not (OTHER_CHECK_PATH.exists() and OTHER_METRICS_PATH.exists()):
+        return None
+    if not json.loads(OTHER_METRICS_PATH.read_text()).get("use_in_app"):
+        return None
+    return OtherTelescopeCheck.load(OTHER_CHECK_PATH)
+
+
 @st.cache_data
 def get_metrics():
     test = json.loads((REPORTS_DIR / "mobilenetv2_test_metrics.json").read_text())
     ood = json.loads((REPORTS_DIR / "ood_metrics.json").read_text())
-    return test, ood
+    other = json.loads(OTHER_METRICS_PATH.read_text()) if OTHER_METRICS_PATH.exists() else None
+    return test, ood, other
 
 
 def get_secret(name, default=""):
@@ -67,12 +81,14 @@ def analyse_bytes(data):
         return {"error": str(error)}
     batch = preprocess_image(image)
     result = analyse(get_model(), batch)
-    verdict = assess(image, result.features[np.newaxis], get_detector())
+    verdict = assess(image, result.features[np.newaxis], get_detector(), get_other_check(), model_input=batch[0])
     shown = batch[0].clip(0, 255).astype(np.uint8)
     return {
         "error": "",
         "image": shown,
         "is_galaxy": verdict.is_galaxy,
+        "other_telescope": verdict.kind == OTHER_TELESCOPE,
+        "heatmap": result.heatmap,
         "reason": verdict.reason,
         "distance": verdict.distance,
         "probabilities": result.probabilities,
@@ -90,22 +106,22 @@ class FallbackUsed(Exception):
 
 
 @st.cache_data(show_spinner=False, ttl=7 * 24 * 3600)
-def llm_description(class_name, low_confidence, alternatives):
-    """Cached per class (and alternatives when unsure), so each text is generated once.
+def llm_description(class_name, low_confidence, alternatives, notes):
+    """Cached per class, alternatives and coarse image notes, so each text is generated once.
 
     Streamlit does not cache a call that raises, so after a failed request
     (no key, rate limit, network) the next visitor gets a new attempt.
     """
-    description = describe(class_name, low_confidence, alternatives,
+    description = describe(class_name, low_confidence, alternatives, notes=notes,
                             api_key=get_secret("GROQ_API_KEY"), model=get_secret("GROQ_MODEL", DEFAULT_MODEL))
     if description.source != "llm":
         raise FallbackUsed(description)
     return description
 
 
-def get_description(class_name, low_confidence, alternatives):
+def get_description(class_name, low_confidence, alternatives, notes):
     try:
-        return llm_description(class_name, low_confidence, alternatives)
+        return llm_description(class_name, low_confidence, alternatives, notes)
     except FallbackUsed as fallback:
         return fallback.description
 
@@ -125,7 +141,8 @@ def choose_image():
         upload = st.file_uploader("A colour image of a galaxy (JPG, JPEG or PNG)",
                                   type=["jpg", "jpeg", "png"], key="upload", on_change=uploaded)
         st.caption("Works best with Galaxy10-style cut-outs: the galaxy in the centre of a square "
-                   "image from a survey telescope.")
+                   "image from a survey telescope. Galaxy photos from other telescopes (Hubble, JWST, "
+                   "ground-based) are classified too, but less reliably.")
     with right:
         st.subheader("...or click an example")
         examples = sorted(EXAMPLES_DIR.glob("*.jpg"))
@@ -168,6 +185,10 @@ def show_result(result, label):
     with summary:
         st.markdown(f"### {CLASS_NAMES[best]}")
         st.metric("Confidence", f"{confidence:.1%}")
+    if result["other_telescope"]:
+        st.warning("This looks like a galaxy photo from another telescope, not like the DECaLS survey "
+                   "cut-outs the model was trained on (other resolution, colours or framing). The class "
+                   "is a rough guess and the confidence can be misleading.")
     if is_low_confidence(confidence):
         st.warning(f"Low confidence (below {LOW_CONFIDENCE:.0%}): the model is unsure, look at the "
                    "other likely classes too.")
@@ -188,9 +209,9 @@ def show_gradcam(result):
                "scaled up), so it shows regions, not single pixels.")
 
 
-def show_description(class_name, low_confidence, alternatives):
+def show_description(class_name, low_confidence, alternatives, notes):
     with st.spinner("Writing the description..."):
-        description = get_description(class_name, low_confidence, tuple(alternatives))
+        description = get_description(class_name, low_confidence, tuple(alternatives), notes)
     for paragraph in description.text.split("\n\n"):
         st.write(paragraph)
     if description.source == "llm":
@@ -201,7 +222,15 @@ def show_description(class_name, low_confidence, alternatives):
 
 
 def show_about():
-    test, ood = get_metrics()
+    test, ood, other = get_metrics()
+    other_line = ""
+    if other and other.get("use_in_app"):
+        other_line = (
+            "- **Galaxy photos from other telescopes** (Hubble, JWST, ground-based) get a second chance: a "
+            "support vector machine on the same features, plus a dark-sky border rule. On "
+            f"{other['holdout_galaxy_photos']} such photos not used for fitting, the app now rejects "
+            f"**{other['holdout_galaxy_photos_rejected_rate_now']:.1%}** instead of "
+            f"{other['holdout_galaxy_photos_rejected_rate_before']:.1%}; their class is less reliable.\n")
     with st.expander("About the model", expanded=False):
         st.markdown(
             f"""
@@ -214,7 +243,7 @@ def show_about():
   ({ood['test_galaxies_rejected_rate']:.2%}) and **{ood['non_galaxy_rejected']} of {ood['non_galaxy_images']}**
   non-galaxy images ({ood['non_galaxy_rejected_rate']:.2%}: dogs, cats, flowers, objects, rooms,
   X-rays, text, screenshots, synthetic pictures).
-- **Hardest classes:** Disturbed and Unbarred Loose Spiral; Edge-on with and without bulge are often
+{other_line}- **Hardest classes:** Disturbed and Unbarred Loose Spiral; Edge-on with and without bulge are often
   confused with each other.
 - **Description:** a language model (Groq) writes it from verified notes; without it a pre-written text is shown.
 """
@@ -252,7 +281,8 @@ else:
         with description_column:
             st.header("Description")
             show_description(CLASS_NAMES[best], is_low_confidence(confidence),
-                             [CLASS_NAMES[i] for i in order[1:3]])
+                             [CLASS_NAMES[i] for i in order[1:3]],
+                             image_notes(result["probabilities"], result["heatmap"], result["other_telescope"]))
 
 st.divider()
 show_about()
