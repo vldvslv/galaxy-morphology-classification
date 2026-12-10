@@ -41,6 +41,7 @@ SOFT = "#eef2fb"
 mobilenet = json.loads((REPORTS / "mobilenetv2_test_metrics.json").read_text())
 vgg = json.loads((REPORTS / "vgg16_test_metrics.json").read_text())
 ood = json.loads((REPORTS / "ood_metrics.json").read_text())
+other = json.loads((REPORTS / "other_telescope_metrics.json").read_text())
 comparison = pd.read_csv(REPORTS / "model_comparison.csv").set_index("model")
 
 # A3 portrait in inches; every position below is in figure fractions (0..1).
@@ -131,13 +132,16 @@ body(L, 0.29,
 box(L - 0.005, 0.02, W + 0.01, 0.217)
 heading(L, 0.23, "“Not a galaxy” check")
 body(L, 0.205,
-     "Mahalanobis distance of the 1280 MobileNetV2 features to the\n"
-     "closest galaxy class; threshold = 99.5th pct. of validation galaxies.\n"
-     f"Test galaxies rejected: {ood['test_galaxies_rejected']} of {ood['test_galaxies']} "
-     f"({ood['test_galaxies_rejected_rate']:.2%}).\n"
-     f"Non-galaxy images rejected: {ood['non_galaxy_rejected']} of {ood['non_galaxy_images']} "
-     f"({ood['non_galaxy_rejected_rate']:.2%})\n"
-     f"vs {ood['non_galaxy_rejected_rate_confidence_rule']:.2%} with a confidence threshold.", size=10.5)
+     "Mahalanobis distance of the 1280 features to the closest galaxy\n"
+     "class (threshold = 99.5th pct. of validation galaxies) + a second\n"
+     "chance for photos from other telescopes (SVM + dark-sky border).\n"
+     f"Test galaxies rejected: {other['test_galaxies_rejected_now']} of {other['test_galaxies']} "
+     f"({other['test_galaxies_rejected_rate_now']:.2%}). Non-galaxy: {other['non_galaxy_rejected_now']} of "
+     f"{other['non_galaxy_images']}\n"
+     f"rejected ({other['non_galaxy_rejected_rate_now']:.2%}) vs {ood['non_galaxy_rejected_rate_confidence_rule']:.2%} "
+     "with a confidence threshold.\n"
+     f"Hubble/JWST/ground galaxy photos rejected: {other['holdout_galaxy_photos_rejected_rate_before']:.1%} → "
+     f"{other['holdout_galaxy_photos_rejected_rate_now']:.1%} ({other['holdout_galaxy_photos']}).", size=10.5)
 picture(FIGURES / "ood_distance_histogram.png", [L, 0.025, W, 0.1])
 
 # ---------------------------------------------------------------- right column
@@ -180,7 +184,7 @@ body(R, 0.098,
      "Fine-tuning adds ~25 points over frozen\n"
      "ImageNet features; ~75 % accuracy on a\n"
      "clean split. Limits: subtle classes,\n"
-     "volunteer labels, Galaxy10-style images.", size=10)
+     "volunteer labels; other telescopes: rough.", size=10)
 for i, (url, label) in enumerate([(APP_URL, "App"), (REPO_URL, "GitHub")]):
     ax = fig.add_axes([R + 0.275 + i * 0.09, 0.03, 0.08, 0.08 * 11.69 / 16.54])
     ax.imshow(qr_image(url), interpolation="nearest")
