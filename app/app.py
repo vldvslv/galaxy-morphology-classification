@@ -278,7 +278,7 @@ else:
     with st.spinner("Classifying..."):
         result = analyse_bytes(data)
     if result["error"]:
-        st.error(f"**{NOT_A_GALAXY}.** {result['error']}")
+        st.error(f"**This file cannot be used.** {result['error']}")
     elif not result["is_galaxy"]:
         show_rejection(result, label)
     else:
@@ -291,8 +291,10 @@ else:
             show_gradcam(result)
         with description_column:
             st.header("Description")
-            show_description(CLASS_NAMES[best], is_low_confidence(confidence),
-                             [CLASS_NAMES[i] for i in order[1:3]],
+            low = is_low_confidence(confidence)
+            # The alternatives only matter when the model is unsure; leaving them out otherwise
+            # keeps the number of different (cached) requests small.
+            show_description(CLASS_NAMES[best], low, [CLASS_NAMES[i] for i in order[1:3]] if low else [],
                              image_notes(result["probabilities"], result["heatmap"], result["other_telescope"]))
 
 st.divider()

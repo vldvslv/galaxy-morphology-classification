@@ -140,3 +140,9 @@ def test_notes_are_sent_to_the_model():
     notes = image_notes(probs_with(0.6, 0.3), centred_map())
     describe(CLASS_NAMES[5], False, api_key="k", call=call, notes=notes)
     assert all(n in call.messages[1]["content"] for n in notes)
+
+
+def test_an_empty_grad_cam_map_gives_no_location_note():
+    notes = image_notes(probs_with(0.9, 0.05), np.zeros((7, 7)), other_telescope=True)
+    assert not any("Grad-CAM" in n for n in notes)
+    assert "another telescope" in notes[-1]

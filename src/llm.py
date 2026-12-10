@@ -77,6 +77,8 @@ def image_notes(probabilities, heatmap, other_telescope=False):
     if probs[order[1]] >= SECOND_CLASS_MIN:
         notes.append(f"The second most likely class is {CLASS_NAMES[order[1]]}.")
     cam = np.asarray(heatmap, dtype=float)
+    if cam.max() <= 0:  # an empty map says nothing about where the model looked
+        return tuple(notes + other_note(other_telescope))
     row, col = np.unravel_index(np.argmax(cam), cam.shape)
     centre = all(abs(i - (n - 1) / 2) <= n / 6 for i, n in [(row, cam.shape[0]), (col, cam.shape[1])])
     notes.append("The Grad-CAM map (where the classifier looked) is strongest in the centre of the image, "
@@ -84,11 +86,15 @@ def image_notes(probabilities, heatmap, other_telescope=False):
                  if centre else
                  "The Grad-CAM map is strongest away from the centre of the image, so the model may "
                  "also have used something next to the galaxy.")
-    if other_telescope:
-        notes.append("The photo looks like a galaxy photo from another telescope (for example Hubble, "
-                     "JWST or a ground-based telescope), not like the DECaLS cut-outs the classifier "
-                     "was trained on.")
-    return tuple(notes)
+    return tuple(notes + other_note(other_telescope))
+
+
+def other_note(other_telescope):
+    if not other_telescope:
+        return []
+    return ["The photo looks like a galaxy photo from another telescope (for example Hubble, "
+            "JWST or a ground-based telescope), not like the DECaLS cut-outs the classifier "
+            "was trained on."]
 
 
 def build_messages(class_name, low_confidence, alternatives=(), notes=()):

@@ -1,7 +1,7 @@
 """Deciding whether an uploaded file is a usable galaxy image before classifying it.
 
 The classifier always answers with one of the ten galaxy classes, even for a
-photo of a dog. Two layers of checks stop that:
+photo of a dog. Three layers of checks deal with that:
 
 1. File checks (open_upload, blank_image_reason): the upload must be a real,
    readable image, not empty, not tiny and not a single flat colour.
@@ -33,7 +33,7 @@ import io
 from dataclasses import dataclass
 
 import numpy as np
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageOps, UnidentifiedImageError
 
 from src.predict import MIN_IMAGE_SIDE
 
@@ -79,6 +79,7 @@ def open_upload(data):
             probe.verify()  # checks the file structure without decoding all pixels
         image = Image.open(io.BytesIO(data))
         image.load()        # decodes the pixels, fails on truncated files
+        image = ImageOps.exif_transpose(image)  # phone photos: apply the stored rotation
     except InvalidImageError:
         raise
     except (UnidentifiedImageError, OSError, SyntaxError, ValueError, Image.DecompressionBombError) as error:

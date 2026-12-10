@@ -51,6 +51,22 @@ def test_non_image_bytes_are_rejected(data):
         open_upload(data)
 
 
+def test_huge_image_is_rejected_before_decoding():
+    # 7000 x 7000 = 49 million pixels, above MAX_PIXELS, but a small PNG file.
+    data = to_bytes(Image.new("L", (7000, 7000), 0))
+    with pytest.raises(InvalidImageError, match="too large"):
+        open_upload(data)
+
+
+def test_exif_rotation_is_applied():
+    image = Image.new("RGB", (80, 40), "black")
+    exif = Image.Exif()
+    exif[0x0112] = 6   # "rotate 90 degrees clockwise" as stored by phone cameras
+    buffer = io.BytesIO()
+    image.save(buffer, format="JPEG", exif=exif)
+    assert open_upload(buffer.getvalue()).size == (40, 80)
+
+
 def test_truncated_image_is_rejected():
     rng = np.random.default_rng(0)
     data = to_bytes(Image.fromarray(rng.integers(0, 256, (256, 256, 3), dtype=np.uint8)), "JPEG")
