@@ -19,7 +19,8 @@ if str(REPO_ROOT) not in sys.path:
 
 from src.config import CLASS_NAMES, MODELS_DIR, REPORTS_DIR, SHORT_NAMES  # noqa: E402
 from src.explain import analyse, overlay_heatmap  # noqa: E402
-from src.llm import DEFAULT_MODEL, LOW_CONFIDENCE, describe, image_notes, is_low_confidence  # noqa: E402
+from src.llm import (DEFAULT_MODEL, LOW_CONFIDENCE, SYSTEM_PROMPT, describe, image_notes,  # noqa: E402
+                     is_low_confidence)
 from src.ood import (NOT_A_GALAXY, OTHER_TELESCOPE, GalaxyDetector, InvalidImageError,  # noqa: E402
                      OtherTelescopeCheck, assess, open_upload)
 from src.predict import load_model, preprocess_image  # noqa: E402
@@ -106,8 +107,11 @@ class FallbackUsed(Exception):
 
 
 @st.cache_data(show_spinner=False, ttl=7 * 24 * 3600)
-def llm_description(class_name, low_confidence, alternatives, notes):
+def llm_description(class_name, low_confidence, alternatives, notes, prompt):
     """Cached per class, alternatives and coarse image notes, so each text is generated once.
+
+    prompt (the system prompt) is only part of the cache key: when the
+    instructions change, the old texts are not reused.
 
     Streamlit does not cache a call that raises, so after a failed request
     (no key, rate limit, network) the next visitor gets a new attempt.
@@ -121,7 +125,7 @@ def llm_description(class_name, low_confidence, alternatives, notes):
 
 def get_description(class_name, low_confidence, alternatives, notes):
     try:
-        return llm_description(class_name, low_confidence, alternatives, notes)
+        return llm_description(class_name, low_confidence, alternatives, notes, SYSTEM_PROMPT)
     except FallbackUsed as fallback:
         return fallback.description
 
@@ -246,8 +250,8 @@ def show_about():
   10 classes, split 70/15/15).
 - **Test set (2,640 images, used once):** accuracy **{test['accuracy']:.4f}**, macro-F1 **{test['macro_f1']:.4f}**.
 - **"Not a galaxy" check:** Mahalanobis distance of the image features to the closest galaxy class.
-  The app rejects **{test_rejected} of {ood['test_galaxies']}** test galaxies
-  ({test_rejected / ood['test_galaxies']:.2%}) and **{non_galaxy_rejected} of {ood['non_galaxy_images']}**
+  The app rejects **{test_rejected:,} of {ood['test_galaxies']:,}** test galaxies
+  ({test_rejected / ood['test_galaxies']:.2%}) and **{non_galaxy_rejected:,} of {ood['non_galaxy_images']:,}**
   non-galaxy images ({non_galaxy_rejected / ood['non_galaxy_images']:.2%}: dogs, cats, flowers, objects, rooms,
   X-rays, text, screenshots, synthetic pictures).
 {other_line}- **Hardest classes:** Disturbed and Unbarred Loose Spiral; Edge-on with and without bulge are often
