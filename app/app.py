@@ -223,14 +223,18 @@ def show_description(class_name, low_confidence, alternatives, notes):
 
 def show_about():
     test, ood, other = get_metrics()
+    # Numbers of the app as deployed: with the second chance if notebook 06 approved it.
+    use_other = bool(other and other.get("use_in_app"))
+    test_rejected = other["test_galaxies_rejected_now"] if use_other else ood["test_galaxies_rejected"]
+    non_galaxy_rejected = other["non_galaxy_rejected_now"] if use_other else ood["non_galaxy_rejected"]
     other_line = ""
-    if other and other.get("use_in_app"):
+    if use_other:
         other_line = (
             "- **Galaxy photos from other telescopes** (Hubble, JWST, ground-based) get a second chance: a "
-            "support vector machine on the same features, plus a dark-sky border rule. On "
-            f"{other['holdout_galaxy_photos']} such photos not used for fitting, the app now rejects "
-            f"**{other['holdout_galaxy_photos_rejected_rate_now']:.1%}** instead of "
-            f"{other['holdout_galaxy_photos_rejected_rate_before']:.1%}; their class is less reliable.\n")
+            "support vector machine on the same features, plus a dark-sky border rule. Of "
+            f"{other['holdout_galaxy_photos']} such photos not used for fitting, the app rejects "
+            f"**{other['holdout_galaxy_photos_rejected_rate_now']:.1%}** (without the second chance "
+            f"{other['holdout_galaxy_photos_rejected_rate_before']:.1%}); their class is less reliable.\n")
     with st.expander("About the model", expanded=False):
         st.markdown(
             f"""
@@ -239,9 +243,9 @@ def show_about():
   10 classes, split 70/15/15).
 - **Test set (2,640 images, used once):** accuracy **{test['accuracy']:.4f}**, macro-F1 **{test['macro_f1']:.4f}**.
 - **"Not a galaxy" check:** Mahalanobis distance of the image features to the closest galaxy class.
-  It rejected **{ood['test_galaxies_rejected']} of {ood['test_galaxies']}** test galaxies
-  ({ood['test_galaxies_rejected_rate']:.2%}) and **{ood['non_galaxy_rejected']} of {ood['non_galaxy_images']}**
-  non-galaxy images ({ood['non_galaxy_rejected_rate']:.2%}: dogs, cats, flowers, objects, rooms,
+  The app rejects **{test_rejected} of {ood['test_galaxies']}** test galaxies
+  ({test_rejected / ood['test_galaxies']:.2%}) and **{non_galaxy_rejected} of {ood['non_galaxy_images']}**
+  non-galaxy images ({non_galaxy_rejected / ood['non_galaxy_images']:.2%}: dogs, cats, flowers, objects, rooms,
   X-rays, text, screenshots, synthetic pictures).
 {other_line}- **Hardest classes:** Disturbed and Unbarred Loose Spiral; Edge-on with and without bulge are often
   confused with each other.
