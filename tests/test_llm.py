@@ -8,7 +8,8 @@ import pytest
 
 from src.config import CLASS_NAMES
 from src.galaxy_info import FACTS, FALLBACK_DESCRIPTIONS
-from src.llm import OTHER_TELESCOPE_NOTE, build_messages, describe, image_notes, is_low_confidence
+from src.llm import (OTHER_TELESCOPE_NOTE, SYSTEM_PROMPT, build_messages, describe, image_notes, is_greyscale,
+                     is_low_confidence)
 
 
 def fake_reply(text):
@@ -146,3 +147,25 @@ def test_an_empty_grad_cam_map_gives_no_location_note():
     notes = image_notes(probs_with(0.9, 0.05), np.zeros((7, 7)), other_telescope=True)
     assert not any("Grad-CAM" in n for n in notes)
     assert "another telescope" in notes[-1]
+
+
+def test_greyscale_images_are_detected():
+    grey = np.repeat(np.linspace(0, 255, 224 * 224).reshape(224, 224, 1), 3, axis=2)
+    colour = grey.copy()
+    colour[..., 2] = 255 - colour[..., 2]
+    assert is_greyscale(grey)
+    assert not is_greyscale(colour)
+
+
+def test_greyscale_note_reaches_the_prompt():
+    notes = image_notes(probs_with(0.9, 0.05), centred_map(), greyscale=True)
+    assert any("greyscale" in n for n in notes)
+    assert "in the centre" in notes[-1]
+    assert not any("greyscale" in n for n in image_notes(probs_with(0.9, 0.05), centred_map()))
+    user = build_messages(CLASS_NAMES[5], False, (), notes)[1]["content"]
+    assert "greyscale" in user
+
+
+def test_prompt_forbids_describing_the_image_beyond_the_notes():
+    assert "do not mention any colours of this image" in SYSTEM_PROMPT
+    assert "do not use the words confirm" in SYSTEM_PROMPT

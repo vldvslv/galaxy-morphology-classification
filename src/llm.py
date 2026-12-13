@@ -25,6 +25,9 @@ DEFAULT_MODEL = "openai/gpt-oss-120b"
 LOW_CONFIDENCE = 0.5
 # The second class is mentioned in the image notes from this probability on.
 SECOND_CLASS_MIN = 0.15
+# An image whose pixels differ between the colour channels by less than this on average
+# (0-255 scale) is treated as greyscale.
+GREYSCALE_MAX_CHROMA = 4.0
 
 SYSTEM_PROMPT = (
     "You explain galaxy images to a general audience for an academic demo app. "
@@ -37,8 +40,11 @@ SYSTEM_PROMPT = (
     "of the image that are not in those notes. If the confidence is low, start by saying clearly that "
     "the classifier is unsure and name the other likely classes. If the notes say the photo comes "
     "from another telescope, say in one sentence that the class is less reliable for such photos. "
+    "The notes about this image do not describe its colours, brightness or visible structures, so never "
+    "describe what this particular image looks like beyond those notes; if the notes say that the image "
+    "is greyscale, do not mention any colours of this image. "
     "The Grad-CAM map only shows where the classifier looked; never say that it confirms or proves "
-    "that a feature (a bar, arms, a bulge) is present."
+    "that a feature (a bar, arms, a bulge) is present, and do not use the words confirm, confirms or confirming."
 )
 
 
@@ -53,7 +59,13 @@ def is_low_confidence(confidence):
     return confidence < LOW_CONFIDENCE
 
 
-def image_notes(probabilities, heatmap, other_telescope=False):
+def is_greyscale(pixels):
+    """True if an RGB image (H x W x 3 array) has (almost) no colour."""
+    rgb = np.asarray(pixels, dtype=np.float32)
+    return float((rgb.max(axis=-1) - rgb.min(axis=-1)).mean()) < GREYSCALE_MAX_CHROMA
+
+
+def image_notes(probabilities, heatmap, other_telescope=False, greyscale=False):
     """A few coarse, checkable facts about one image for the language model.
 
     The values are put into a few buckets on purpose: the same notes (and the
@@ -76,6 +88,8 @@ def image_notes(probabilities, heatmap, other_telescope=False):
     notes = [f"The classifier gives the predicted class a {level} probability."]
     if probs[order[1]] >= SECOND_CLASS_MIN:
         notes.append(f"The second most likely class is {CLASS_NAMES[order[1]]}.")
+    if greyscale:
+        notes.append("The image is greyscale: it shows no colours.")
     cam = np.asarray(heatmap, dtype=float)
     if cam.max() <= 0:  # an empty map says nothing about where the model looked
         return tuple(notes + other_note(other_telescope))

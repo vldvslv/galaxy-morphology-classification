@@ -19,7 +19,8 @@ if str(REPO_ROOT) not in sys.path:
 
 from src.config import CLASS_NAMES, MODELS_DIR, REPORTS_DIR, SHORT_NAMES  # noqa: E402
 from src.explain import analyse, overlay_heatmap  # noqa: E402
-from src.llm import (DEFAULT_MODEL, LOW_CONFIDENCE, SYSTEM_PROMPT, describe, image_notes,  # noqa: E402
+from src.galaxy_info import FACTS  # noqa: E402
+from src.llm import (DEFAULT_MODEL, LOW_CONFIDENCE, SYSTEM_PROMPT, describe, image_notes, is_greyscale,  # noqa: E402
                      is_low_confidence)
 from src.ood import (NOT_A_GALAXY, OTHER_TELESCOPE, GalaxyDetector, InvalidImageError,  # noqa: E402
                      OtherTelescopeCheck, assess, open_upload)
@@ -95,6 +96,7 @@ def analyse_bytes(data):
         "probabilities": result.probabilities,
         "overlay": overlay_heatmap(shown, result.heatmap),
         "non_square": image.size[0] != image.size[1],
+        "greyscale": is_greyscale(shown),
     }
 
 
@@ -107,17 +109,18 @@ class FallbackUsed(Exception):
 
 
 @st.cache_data(show_spinner=False, ttl=7 * 24 * 3600)
-def llm_description(class_name, low_confidence, alternatives, notes, prompt):
+def llm_description(class_name, low_confidence, alternatives, notes, prompt, model, facts):
     """Cached per class, alternatives and coarse image notes, so each text is generated once.
 
-    prompt (the system prompt) is only part of the cache key: when the
-    instructions change, the old texts are not reused.
+    prompt (the system prompt), model and facts (the reference notes of the
+    class) are only part of the cache key: when the instructions, the model or
+    the notes change, the old texts are not reused.
 
     Streamlit does not cache a call that raises, so after a failed request
     (no key, rate limit, network) the next visitor gets a new attempt.
     """
     description = describe(class_name, low_confidence, alternatives, notes=notes,
-                            api_key=get_secret("GROQ_API_KEY"), model=get_secret("GROQ_MODEL", DEFAULT_MODEL))
+                            api_key=get_secret("GROQ_API_KEY"), model=model)
     if description.source != "llm":
         raise FallbackUsed(description)
     return description
@@ -125,7 +128,8 @@ def llm_description(class_name, low_confidence, alternatives, notes, prompt):
 
 def get_description(class_name, low_confidence, alternatives, notes):
     try:
-        return llm_description(class_name, low_confidence, alternatives, notes, SYSTEM_PROMPT)
+        return llm_description(class_name, low_confidence, alternatives, notes, SYSTEM_PROMPT,
+                               get_secret("GROQ_MODEL", DEFAULT_MODEL), FACTS[class_name])
     except FallbackUsed as fallback:
         return fallback.description
 
@@ -295,7 +299,8 @@ else:
             # The alternatives only matter when the model is unsure; leaving them out otherwise
             # keeps the number of different (cached) requests small.
             show_description(CLASS_NAMES[best], low, [CLASS_NAMES[i] for i in order[1:3]] if low else [],
-                             image_notes(result["probabilities"], result["heatmap"], result["other_telescope"]))
+                             image_notes(result["probabilities"], result["heatmap"], result["other_telescope"],
+                                         result["greyscale"]))
 
 st.divider()
 show_about()
