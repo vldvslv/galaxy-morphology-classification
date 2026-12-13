@@ -235,12 +235,15 @@ is built, well-known examples, and what to look for in the image (`src/llm.py`).
   the description then starts by saying that the classifier is unsure.
 - **This image:** the request also carries a few coarse notes about the uploaded image (`image_notes`): the
   confidence level in four buckets (below 50 %, 50–70 %, 70–90 %, 90 % or more), the second most likely class if
-  its probability is at least 15 %, whether the Grad-CAM map is strongest in the centre or away from it, and
-  whether the photo comes from another telescope. The model is told not to describe anything about the image
-  beyond these notes, so the last paragraph fits the picture without inventing details.
+  its probability is at least 15 %, whether the Grad-CAM map is strongest in the centre or away from it,
+  whether the photo comes from another telescope and whether the image is greyscale. The model is told not to
+  describe the colours or structures of the image beyond these notes. Because the notes are coarse, images with
+  the same outcome get the same description, and the last paragraph is about the classification of the image,
+  not a description of what it looks like.
 - **Caching:** the request depends only on the class, the alternatives when unsure and these bucketed notes, so
   there are few different requests; each text is generated once and cached (`st.cache_data`), which keeps the
-  free API limit safe.
+  free API limit safe. The cache key also contains the instructions, the model name and the reference notes,
+  so a changed prompt or model never reuses old texts.
 - **Fallback:** without an API key, without network or when the rate limit is reached, the app shows the
   pre-written description of the class with a note. The app therefore always works.
 - **Key handling:** the key is read with `st.secrets` (Streamlit Cloud secrets or the local
@@ -320,7 +323,7 @@ Without the file the app still works and shows the pre-written descriptions.
 python -m pytest -q
 ```
 
-116 tests (about 1–3 minutes on a laptop CPU, most of it for the tests with the trained model):
+120 tests (about 1–3 minutes on a laptop CPU, most of it for the tests with the trained model):
 
 - `tests/test_predict.py` – output format, probabilities sum to 1, top-k order, greyscale/RGBA/non-square
   inputs, clear errors for wrong types and too small images, the trained model on real data;
@@ -383,7 +386,8 @@ Streamlit was chosen instead of Hugging Face Spaces because free Gradio and Dock
 
 The free tier puts an app to sleep when nobody has opened it for a while. Before a demo, open the link a few
 minutes earlier; if it shows *"This app has gone to sleep"*, click **"Yes, get this app back up!"** and wait
-about a minute until the page loads. The first classification after a restart takes a few extra seconds while
+about a minute until the page loads. **If the "Your app is waking up" screen stays for more than 2 minutes,
+reload the page (F5):** the app is usually already running behind that screen. The first classification after a restart takes a few extra seconds while
 the model loads.
 
 To deploy your own copy: fork the repository, sign in at https://share.streamlit.io with GitHub, choose
@@ -409,7 +413,8 @@ To deploy your own copy: fork the repository, sign in at https://share.streamlit
 - **Grad-CAM is coarse** (7×7) and shows correlation, not a full explanation of the decision.
 - **The description comes from a language model.** It is grounded in checked notes, but it can still phrase
   things imprecisely. About the picture itself it only knows a few coarse notes (confidence level, second class,
-  where Grad-CAM points, other telescope), not what the galaxy looks like in detail.
+  where Grad-CAM points, other telescope, greyscale), not what the galaxy looks like in detail, so similar images
+  get the same text.
 - **Neighbour grouping stops at 60 arcsec.** A cut-out is 67 arcsec wide, so the few pairs 60–67 arcsec
   apart overlap by a thin edge and may still land in different splits.
 - **VGG16 was stopped by the epoch limit** (its best epoch was the last one, 43), so it might improve a little
