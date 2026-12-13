@@ -197,3 +197,12 @@ def test_real_non_galaxy_photos_are_rejected(trained, path):
 def test_synthetic_non_galaxies_are_rejected(trained, make):
     _, verdict = verdict_for(trained, make())
     assert not verdict.is_galaxy
+
+
+def test_image_refused_by_pil_as_too_big_is_reported_as_too_large(monkeypatch):
+    # PIL raises DecompressionBombError for images above 2 x MAX_IMAGE_PIXELS (about 179 million pixels)
+    # before our own size check; a lower limit makes a small test image trigger the same path.
+    monkeypatch.setattr(Image, "MAX_IMAGE_PIXELS", 1000)
+    data = to_bytes(Image.new("L", (300, 300), 0))
+    with pytest.raises(InvalidImageError, match="too large"):
+        open_upload(data)

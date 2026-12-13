@@ -82,7 +82,10 @@ def open_upload(data):
         image = ImageOps.exif_transpose(image)  # phone photos: apply the stored rotation
     except InvalidImageError:
         raise
-    except (UnidentifiedImageError, OSError, SyntaxError, ValueError, Image.DecompressionBombError) as error:
+    except Image.DecompressionBombError as error:  # PIL refuses images far above MAX_PIXELS before we can check
+        raise InvalidImageError("The image is too large (far more than "
+                                f"{MAX_PIXELS // 1_000_000} million pixels).") from error
+    except (UnidentifiedImageError, OSError, SyntaxError, ValueError) as error:
         raise InvalidImageError("The file is not a readable image (it may be damaged or of another type).") from error
     if min(image.size) < MIN_IMAGE_SIDE:
         raise InvalidImageError(
