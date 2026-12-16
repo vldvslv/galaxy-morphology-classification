@@ -134,8 +134,8 @@ All figures are in `reports/figures/`; the numbers are in `reports/*_test_metric
    Galaxy photos work best when the galaxy is small and centred, as in the training cut-outs (for example a
    256×256 cut-out from the Legacy Surveys viewer at 0.262 arcsec per pixel).
 3. **Result:** a preview, the predicted class, the confidence in %, the top-3 classes with probability bars,
-   a warning when the confidence is below 50 %, a warning when the photo does not look like the training cut-outs (for example a photo from another telescope),
-   and the Grad-CAM map.
+   a warning when the confidence is below 50 %, a warning when the photo does not look like the training cut-outs
+   (for example a photo from another telescope), and the Grad-CAM map.
 4. **Description:** the galaxy type and its well-known examples from a language model (or a pre-written text),
    followed by notes about this image and what to look for, added by the app.
 5. **About the model:** test metrics and the numbers of the "not a galaxy" check, read from `reports/`;
