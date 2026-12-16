@@ -129,11 +129,13 @@ All figures are in `reports/figures/`; the numbers are in `reports/*_test_metric
    galaxies (one test image per class, `app/examples/`); after an example, *Show my upload* returns to the own file.
 2. **Checks:** empty, damaged, non-image, too small or too large files are stopped with *"This file cannot be
    used"*, images that are not galaxies with *"This does not look like a galaxy image"*, each with a short reason.
+   Galaxy photos work best when the galaxy is small and centred, as in the training cut-outs (for example a
+   256×256 cut-out from the Legacy Surveys viewer at 0.262 arcsec per pixel).
 3. **Result:** a preview, the predicted class, the confidence in %, the top-3 classes with probability bars,
    a warning when the confidence is below 50 %, a warning when the photo comes from another telescope,
    and the Grad-CAM map.
-4. **Description:** 2–3 short paragraphs about the galaxy type and this image from a language model, or a
-   pre-written text.
+4. **Description:** the galaxy type and its well-known examples from a language model (or a pre-written text),
+   followed by notes about this image and what to look for, added by the app.
 5. **About the model:** test metrics and the numbers of the "not a galaxy" check, read from `reports/`;
    a disclaimer that the app is for academic use only.
 
@@ -223,30 +225,30 @@ prediction the warm colours lie on the galaxy, not on the empty sky or on neighb
 
 ## LLM description
 
-After the classification a language model writes 2–3 short paragraphs: what this type of galaxy is and how it
-is built, well-known examples, and what to look for in the image (`src/llm.py`).
+After the classification the app shows a description (`src/llm.py`). A language model writes only the general
+part: two short paragraphs on what this type of galaxy is and how it is built, and its well-known examples.
+Everything about the uploaded image is added by the app itself, so the model cannot invent details of the image
+or reasons for the prediction.
 
 - **Provider and model:** [Groq](https://groq.com) API (free tier), model `openai/gpt-oss-120b`
   (set in the Streamlit secrets as `GROQ_MODEL`).
-- **Grounding:** the request contains short reference notes about the predicted class (`src/galaxy_info.py`),
-  checked against the Galaxy Zoo DECaLS paper, NASA and ESA/Hubble pages (listed in `SOURCES` there).
-  The model is told to use only these facts and not to mention any others. It is also told not to say why the
-  classifier chose the class or which features drove the prediction: Grad-CAM only shows where it looked.
-- **Uncertainty:** when the confidence is below 50 %, the request says so and lists the other likely classes;
-  the description then starts by saying that the classifier is unsure.
-- **This image:** the request also carries a few coarse notes about the uploaded image (`image_notes`): the
-  confidence level in four buckets (below 50 %, 50–70 %, 70–90 %, 90 % or more), the second most likely class if
-  its probability is at least 15 %, whether the Grad-CAM map is strongest in the centre or away from it,
-  whether the photo comes from another telescope and whether the image is greyscale. The model is told not to
-  describe the colours or structures of the image beyond these notes. Because the notes are coarse, images with
-  the same outcome get the same description, and the last paragraph is about the classification of the image,
-  not a description of what it looks like.
-- **Caching:** the request depends only on the class, the alternatives when unsure and these bucketed notes, so
-  there are few different requests; each text is generated once and cached (`st.cache_data`), which keeps the
-  free API limit safe. The cache key also contains the instructions, the model name and the reference notes,
-  so a changed prompt or model never reuses old texts.
-- **Fallback:** without an API key, without network or when the rate limit is reached, the app shows the
-  pre-written description of the class with a note. The app therefore always works.
+- **Grounding:** the request contains only the predicted class and short reference notes about it
+  (`src/galaxy_info.py`), checked against the Galaxy Zoo DECaLS paper, NASA and ESA/Hubble pages (listed in
+  `SOURCES` there). The model is told to use only these facts and not to write about any image, the classifier or
+  Grad-CAM. An answer that still mentions the image, the classifier, the prediction, the confidence, Grad-CAM or
+  greyscale is not used (`OFF_TOPIC` check); the pre-written text of the class is shown instead.
+- **Added by the app:** when the confidence is below 50 %, a first sentence says that the classifier is unsure
+  and names the other likely classes; a note when the photo seems to come from another telescope; a paragraph
+  *About this image* with a few coarse notes (`image_notes`): the confidence level in four buckets (below 50 %,
+  50–70 %, 70–90 %, 90 % or more), the second most likely class if its probability is at least 15 %, whether the
+  Grad-CAM map is strongest in the centre or away from it, and whether the image is greyscale; and finally what
+  to look for in an image of this class (from the pre-written texts).
+- **Caching:** the request depends only on the class, so each general text is generated once per class and cached
+  (`st.cache_data`), which keeps the free API limit safe. The cache key also contains the instructions, the model
+  name and the reference notes, so a changed prompt or model never reuses old texts.
+- **Fallback:** without an API key, without network, when the rate limit is reached or when the answer is not
+  used, the app shows the pre-written description of the class with the same added parts and a note. The app
+  therefore always works.
 - **Key handling:** the key is read with `st.secrets` (Streamlit Cloud secrets or the local
   `.streamlit/secrets.toml`, which is in `.gitignore`). It is never stored in the repository;
   `tests/test_secrets.py` checks this.
@@ -324,7 +326,7 @@ Without the file the app still works and shows the pre-written descriptions.
 python -m pytest -q
 ```
 
-123 tests (about 1–3 minutes on a laptop CPU, most of it for the tests with the trained model):
+131 tests (about 1–3 minutes on a laptop CPU, most of it for the tests with the trained model):
 
 - `tests/test_predict.py` – output format, probabilities sum to 1, top-k order, greyscale/RGBA/non-square
   inputs, clear errors for wrong types and too small images, the trained model on real data;
@@ -340,8 +342,9 @@ python -m pytest -q
   **the real non-galaxy photos are still rejected with the second chance**, RGBA/greyscale/palette PNGs;
 - `tests/test_llm.py` – fallback without a key, on rate limit, network errors and empty answers; the prompt
   contains the notes and the uncertainty; the low-confidence threshold; the bucketed notes about the image
-  (confidence level, second class, Grad-CAM focus, other telescope) reach the prompt and the fallback; the prompt
-  forbids describing the image beyond the notes and explaining the prediction;
+  (confidence level, second class, Grad-CAM focus, other telescope, greyscale) are added to the description and
+  the fallback; the request contains only the class and its notes; answers about the image or the classifier are
+  not used;
 - `tests/test_secrets.py` – no Groq key in any file git would commit, `.streamlit/secrets.toml` is ignored,
   the app reads the key from the secrets.
 
