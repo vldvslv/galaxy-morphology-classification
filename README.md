@@ -235,8 +235,9 @@ or reasons for the prediction.
 - **Grounding:** the request contains only the predicted class and short reference notes about it
   (`src/galaxy_info.py`), checked against the Galaxy Zoo DECaLS paper, NASA and ESA/Hubble pages (listed in
   `SOURCES` there). The model is told to use only these facts and not to write about any image, the classifier or
-  Grad-CAM. An answer that still mentions the image, the classifier, the prediction, the confidence, Grad-CAM or
-  greyscale is not used (`OFF_TOPIC` check); the pre-written text of the class is shown instead.
+  Grad-CAM. An answer that still mentions the image, the classifier, the prediction, the confidence, Grad-CAM,
+  greyscale or the notes themselves is not used (`OFF_TOPIC` check); the pre-written text of the class is shown
+  instead.
 - **Added by the app:** when the confidence is below 50 %, a first sentence says that the classifier is unsure
   and names the other likely classes; a note when the photo seems to come from another telescope; a paragraph
   *About this image* with a few coarse notes (`image_notes`): the confidence level in four buckets (below 50 %,
@@ -326,7 +327,7 @@ Without the file the app still works and shows the pre-written descriptions.
 python -m pytest -q
 ```
 
-131 tests (about 1–3 minutes on a laptop CPU, most of it for the tests with the trained model):
+132 tests (about 1–3 minutes on a laptop CPU, most of it for the tests with the trained model):
 
 - `tests/test_predict.py` – output format, probabilities sum to 1, top-k order, greyscale/RGBA/non-square
   inputs, clear errors for wrong types and too small images, the trained model on real data;
