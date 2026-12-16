@@ -108,6 +108,15 @@ def test_an_answer_about_the_image_or_the_classifier_is_not_used(answer):
     assert general_text(CLASS_NAMES[3], api_key="k", call=fake_reply(answer))[0] is None
 
 
+def test_an_off_topic_answer_is_asked_for_again():
+    answers = iter(["The classifier focused on the bar.", "A barred spiral galaxy has a bar of stars across its centre."])
+
+    def call(messages, api_key, model):
+        return next(answers)
+    text, note = general_text(CLASS_NAMES[5], api_key="k", call=call)
+    assert text.startswith("A barred spiral") and note is None
+
+
 def test_a_general_answer_passes_the_check():
     text, note = general_text(CLASS_NAMES[5], api_key="k", call=fake_reply(
         "A barred spiral galaxy has a straight bar of stars across its centre.\n\n"

@@ -172,24 +172,26 @@ def call_groq(messages, api_key, model=DEFAULT_MODEL, timeout=20):
     return reply["choices"][0]["message"]["content"].strip()
 
 
-def general_text(class_name, api_key=None, model=DEFAULT_MODEL, call=call_groq):
+def general_text(class_name, api_key=None, model=DEFAULT_MODEL, call=call_groq, attempts=3):
     """The general paragraphs from the language model as (text, None), or (None, why it is not used)."""
     if class_name not in FACTS:
         raise ValueError(f"Unknown class {class_name!r}")
     if not api_key:
         return None, "No API key is configured."
-    try:
-        text = call(build_messages(class_name), api_key, model)
-    except urllib.error.HTTPError as error:
-        reason = "the rate limit was reached" if error.code == 429 else f"HTTP error {error.code}"
-        return None, f"The language model is unavailable ({reason})."
-    except Exception as error:  # network problems, timeouts, unexpected replies
-        return None, f"The language model is unavailable ({type(error).__name__})."
-    if not text:
-        return None, "The language model returned an empty answer."
-    if OFF_TOPIC.search(text):
-        return None, "The language-model answer was not used because it went beyond the general description."
-    return text, None
+    for _ in range(attempts):
+        try:
+            text = call(build_messages(class_name), api_key, model)
+        except urllib.error.HTTPError as error:
+            reason = "the rate limit was reached" if error.code == 429 else f"HTTP error {error.code}"
+            return None, f"The language model is unavailable ({reason})."
+        except Exception as error:  # network problems, timeouts, unexpected replies
+            return None, f"The language model is unavailable ({type(error).__name__})."
+        if not text:
+            return None, "The language model returned an empty answer."
+        if not OFF_TOPIC.search(text):
+            return text, None
+        # The answers vary a little (temperature 0.3), so a second or third answer is usually usable.
+    return None, "The language-model answer was not used because it went beyond the general description."
 
 
 def describe(class_name, low_confidence, alternatives=(), api_key=None, model=DEFAULT_MODEL, call=call_groq,
