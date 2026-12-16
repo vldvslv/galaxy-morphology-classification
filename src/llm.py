@@ -1,23 +1,25 @@
 """Galaxy descriptions written by a language model (Groq API), with an offline fallback.
 
-The model gets the predicted class, whether the classifier is unsure (and then
-the other likely classes), a few coarse notes about this particular image (how
-sure the classifier is, the second most likely class, where the Grad-CAM map is
-strongest, whether the photo comes from another telescope) and the reference
-notes from src/galaxy_info.py, and is told to rely only on those notes. If
-there is no API key or the request fails for any reason, the pre-written
-description of the class is returned instead, so the app always shows a
-description.
+The language model only writes the general part: what the predicted type of
+galaxy is and the well-known examples, from the reference notes in
+src/galaxy_info.py. Everything about the uploaded image (whether the
+classifier is unsure, the other likely classes, the coarse notes from
+image_notes() and what to look for) is added by the code, so the model has no
+chance to invent details of the image or reasons for the prediction. An answer
+that still talks about the image or the classifier is not used. If there is no
+API key or the request fails for any reason, the pre-written description of the
+class is used instead, so the app always shows a description.
 """
 
 import json
+import re
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
 
 import numpy as np
 
-from src.galaxy_info import COMMON_FACTS, FACTS, FALLBACK_DESCRIPTIONS
+from src.galaxy_info import FACTS, FALLBACK_DESCRIPTIONS
 
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 DEFAULT_MODEL = "openai/gpt-oss-120b"
@@ -30,25 +32,19 @@ SECOND_CLASS_MIN = 0.15
 GREYSCALE_MAX_CHROMA = 4.0
 
 SYSTEM_PROMPT = (
-    "You explain galaxy images to a general audience for an academic demo app. "
-    "Write in plain English, 2 or 3 short paragraphs, 120-170 words in total, no headings, "
+    "You explain a type of galaxy to a general audience for an academic demo app. "
+    "Write in plain English, exactly 2 short paragraphs, 80-130 words in total, no headings, "
     "no bullet points, no markdown. Use ONLY the facts in the reference notes; do not add "
     "names, numbers or claims that are not in them, and never mention the notes themselves. "
     "Paragraph 1: what this type of galaxy is and how it is built. "
-    "Paragraph 2: well-known examples from the notes. Last paragraph: "
-    "what to look for in this image, using the notes about this image; do not describe details "
-    "of the image that are not in those notes. If the confidence is low, start by saying clearly that "
-    "the classifier is unsure and name the other likely classes. If the notes say the photo comes "
-    "from another telescope, say in one sentence that the class is less reliable for such photos. "
-    "The notes about this image do not describe its colours, brightness or visible structures, so never "
-    "describe what this particular image looks like beyond those notes; if the notes say that the image "
-    "is greyscale, do not mention any colours of this image. "
-    "The Grad-CAM map only shows where the classifier looked; never say that it confirms or proves "
-    "that a feature (a bar, arms, a bulge) is present, and do not use the words confirm, confirms or confirming. "
-    "Do not say why the classifier chose the class, which features drove or guided the prediction, or what "
-    "is typical for a class in a Grad-CAM map; the note about the map only tells where it is strongest. "
-    "Do not explain the names of example galaxies unless the notes do."
+    "Paragraph 2: the well-known examples from the notes; do not explain their names unless the notes do. "
+    "Write only about the type of galaxy in general. Do not write about any particular image or photo, "
+    "the classifier, its prediction or confidence, Grad-CAM, or colours of an image: another part of "
+    "the app explains the uploaded image."
 )
+# A general description must not talk about the image or the classifier; an answer that does is not used.
+OFF_TOPIC = re.compile(r"grad-?cam|classifier|predict|confiden|\b(this|the) (image|photo|picture)\b"
+                       r"|gr[ae]y ?scale|monochrome|black[- ]and[- ]white|\bmodel\b", re.IGNORECASE)
 
 
 @dataclass
@@ -113,26 +109,17 @@ def other_note(other_telescope):
             "was trained on."]
 
 
-def build_messages(class_name, low_confidence, alternatives=(), notes=()):
-    """Chat messages for the language model.
+def build_messages(class_name):
+    """Chat messages for the language model: only the class and its reference notes.
 
-    The class, whether the classifier is unsure, the alternative classes and
-    the coarse image notes go into the request, not the exact numbers of one
-    image. The same request (and the same cached answer) therefore fits every
-    image with this outcome.
+    Nothing about the uploaded image goes into the request, so the same request
+    (and the same cached answer) fits every image of this class, and the model
+    has nothing about the image it could over-interpret.
     """
-    if low_confidence:
-        certainty = ("LOW: the classifier is unsure. Other likely classes: "
-                     + (", ".join(alternatives) or "none") + ".")
-    else:
-        certainty = "normal: the classifier is fairly sure."
     user = (
-        f"Predicted class: {class_name}\n"
-        f"Confidence: {certainty}\n\n"
-        + ("Notes about this image:\n" + "\n".join(notes) + "\n\n" if notes else "")
-        + f"Reference notes about this class:\n{FACTS[class_name]}\n\n"
-        f"Reference notes about the training images:\n{COMMON_FACTS}\n\n"
-        "Write the description now."
+        f"Type of galaxy: {class_name}\n\n"
+        f"Reference notes about this type:\n{FACTS[class_name]}\n\n"
+        "Write the two paragraphs now."
     )
     return [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user}]
 
@@ -141,14 +128,30 @@ OTHER_TELESCOPE_NOTE = ("This photo looks like it comes from another telescope t
                         "the classifier was trained on, so the class is less reliable.")
 
 
-def fallback_description(class_name, low_confidence, note, alternatives=(), other_telescope=False):
-    text = FALLBACK_DESCRIPTIONS[class_name]
-    if other_telescope:
-        text = OTHER_TELESCOPE_NOTE + "\n\n" + text
+def compose(class_name, general, low_confidence, alternatives=(), notes=()):
+    """Full description: warnings, the general paragraphs, the notes about this image, what to look for."""
+    parts = []
     if low_confidence:
         others = f" Other likely classes: {', '.join(alternatives)}." if alternatives else ""
-        text = ("The classifier is not sure about this image, so treat the class below as a "
-                "best guess rather than a firm answer." + others + "\n\n" + text)
+        parts.append("The classifier is not sure about this image, so treat the class below as a "
+                     "best guess rather than a firm answer." + others)
+    if any("another telescope" in n for n in notes):
+        parts.append(OTHER_TELESCOPE_NOTE)
+    parts.append(general.strip())
+    about = [n for n in notes if "another telescope" not in n]
+    if about:
+        parts.append("About this image: " + " ".join(about))
+    parts.append(LOOK_FOR[class_name])
+    return "\n\n".join(parts)
+
+
+# The last paragraph of every pre-written description says what to look for in an image of the class.
+LOOK_FOR = {name: text.split("\n\n")[-1] for name, text in FALLBACK_DESCRIPTIONS.items()}
+GENERAL_FALLBACK = {name: text.rsplit("\n\n", 1)[0] for name, text in FALLBACK_DESCRIPTIONS.items()}
+
+
+def fallback_description(class_name, low_confidence, note, alternatives=(), notes=()):
+    text = compose(class_name, GENERAL_FALLBACK[class_name], low_confidence, alternatives, notes)
     return Description(text=text, source="fallback", note=note)
 
 
@@ -169,30 +172,41 @@ def call_groq(messages, api_key, model=DEFAULT_MODEL, timeout=20):
     return reply["choices"][0]["message"]["content"].strip()
 
 
+def general_text(class_name, api_key=None, model=DEFAULT_MODEL, call=call_groq):
+    """The general paragraphs from the language model as (text, None), or (None, why it is not used)."""
+    if class_name not in FACTS:
+        raise ValueError(f"Unknown class {class_name!r}")
+    if not api_key:
+        return None, "No API key is configured."
+    try:
+        text = call(build_messages(class_name), api_key, model)
+    except urllib.error.HTTPError as error:
+        reason = "the rate limit was reached" if error.code == 429 else f"HTTP error {error.code}"
+        return None, f"The language model is unavailable ({reason})."
+    except Exception as error:  # network problems, timeouts, unexpected replies
+        return None, f"The language model is unavailable ({type(error).__name__})."
+    if not text:
+        return None, "The language model returned an empty answer."
+    if OFF_TOPIC.search(text):
+        return None, "The language-model answer was not used because it went beyond the general description."
+    return text, None
+
+
 def describe(class_name, low_confidence, alternatives=(), api_key=None, model=DEFAULT_MODEL, call=call_groq,
-             notes=()):
+             notes=(), general=None):
     """Description of the predicted class; never raises because of the language model.
 
     alternatives: names of the other likely classes (used when low_confidence is True).
     notes: coarse facts about this image from image_notes().
+    general: an already generated (cached) general text; without it the model is asked.
     """
     if class_name not in FACTS:
         raise ValueError(f"Unknown class {class_name!r}")
     alternatives = tuple(alternatives) if low_confidence else ()
-
-    def fallback(note):
-        return fallback_description(class_name, low_confidence, note, alternatives,
-                                    other_telescope=any("another telescope" in n for n in notes))
-
-    if not api_key:
-        return fallback("No API key is configured.")
-    try:
-        text = call(build_messages(class_name, low_confidence, alternatives, tuple(notes)), api_key, model)
-    except urllib.error.HTTPError as error:
-        reason = "the rate limit was reached" if error.code == 429 else f"HTTP error {error.code}"
-        return fallback(f"The language model is unavailable ({reason}).")
-    except Exception as error:  # network problems, timeouts, unexpected replies
-        return fallback(f"The language model is unavailable ({type(error).__name__}).")
-    if not text:
-        return fallback("The language model returned an empty answer.")
-    return Description(text=text, source="llm", note="")
+    notes = tuple(notes)
+    note = None
+    if general is None:
+        general, note = general_text(class_name, api_key, model, call)
+    if general is None:
+        return fallback_description(class_name, low_confidence, note, alternatives, notes)
+    return Description(text=compose(class_name, general, low_confidence, alternatives, notes), source="llm", note="")

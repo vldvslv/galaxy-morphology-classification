@@ -8,8 +8,8 @@ import pytest
 
 from src.config import CLASS_NAMES
 from src.galaxy_info import FACTS, FALLBACK_DESCRIPTIONS
-from src.llm import (OTHER_TELESCOPE_NOTE, SYSTEM_PROMPT, build_messages, describe, image_notes, is_greyscale,
-                     is_low_confidence)
+from src.llm import (LOOK_FOR, OTHER_TELESCOPE_NOTE, SYSTEM_PROMPT, build_messages, describe, general_text,
+                     image_notes, is_greyscale, is_low_confidence)
 
 
 def fake_reply(text):
@@ -62,26 +62,63 @@ def test_empty_answer_falls_back():
     assert result.source == "fallback"
 
 
-def test_llm_answer_is_used_and_prompt_contains_the_notes():
+def test_llm_answer_is_used_and_the_prompt_contains_the_reference_notes():
     call = fake_reply("A barred spiral galaxy ...")
     result = describe(CLASS_NAMES[5], False, api_key="test-key", call=call)
-    assert result.source == "llm" and result.text == "A barred spiral galaxy ..."
+    assert result.source == "llm"
+    assert result.text == "A barred spiral galaxy ...\n\n" + LOOK_FOR[CLASS_NAMES[5]]
     system, user = call.messages
     assert "ONLY the facts" in system["content"]
     assert FACTS[CLASS_NAMES[5]] in user["content"]
 
 
-def test_prompt_mentions_uncertainty_and_alternatives():
-    user = build_messages(CLASS_NAMES[7], True, [CLASS_NAMES[6], CLASS_NAMES[0]])[1]["content"]
-    assert "LOW" in user and CLASS_NAMES[6] in user and CLASS_NAMES[0] in user
-    user = build_messages(CLASS_NAMES[7], False)[1]["content"]
-    assert "LOW" not in user
+def test_uncertainty_and_alternatives_are_added_by_the_app():
+    result = describe(CLASS_NAMES[7], True, [CLASS_NAMES[6], CLASS_NAMES[0]], api_key="k", call=fake_reply("text"))
+    assert result.source == "llm" and result.text.startswith("The classifier is not sure")
+    assert CLASS_NAMES[6] in result.text and CLASS_NAMES[0] in result.text
 
 
 def test_alternatives_are_ignored_when_confident():
     call = fake_reply("text")
-    describe(CLASS_NAMES[7], False, [CLASS_NAMES[6]], api_key="k", call=call)
-    assert CLASS_NAMES[6] not in call.messages[1]["content"]
+    result = describe(CLASS_NAMES[7], False, [CLASS_NAMES[6]], api_key="k", call=call)
+    assert CLASS_NAMES[6] not in call.messages[1]["content"] and CLASS_NAMES[6] not in result.text
+
+
+def test_the_request_does_not_depend_on_the_image():
+    # Only the class and its reference notes are sent, so one cached text per class is enough.
+    assert build_messages(CLASS_NAMES[3]) == build_messages(CLASS_NAMES[3])
+    call = fake_reply("text")
+    notes = image_notes(probs_with(0.6, 0.3), centred_map(), other_telescope=True, greyscale=True)
+    describe(CLASS_NAMES[3], True, [CLASS_NAMES[4]], api_key="k", call=call, notes=notes)
+    assert call.messages == build_messages(CLASS_NAMES[3])
+
+
+@pytest.mark.parametrize("answer", [
+    "The image is a greyscale cut-out of a smooth galaxy.",
+    "The bulge was the key feature used for the prediction.",
+    "Grad-CAM highlights the centre.",
+    "In this photo the arms are blue.",
+    "The classifier focused on the core.",
+])
+def test_an_answer_about_the_image_or_the_classifier_is_not_used(answer):
+    result = describe(CLASS_NAMES[3], False, api_key="k", call=fake_reply(answer))
+    assert result.source == "fallback" and "not used" in result.note
+    assert answer not in result.text
+    assert general_text(CLASS_NAMES[3], api_key="k", call=fake_reply(answer))[0] is None
+
+
+def test_a_general_answer_passes_the_check():
+    text, note = general_text(CLASS_NAMES[5], api_key="k", call=fake_reply(
+        "A barred spiral galaxy has a straight bar of stars across its centre.\n\n"
+        "A well-known example is NGC 1300."))
+    assert text and note is None
+
+
+def test_a_cached_general_text_is_reused_without_a_request():
+    def no_call(*args):
+        raise AssertionError("the model must not be asked")
+    result = describe(CLASS_NAMES[5], False, call=no_call, general="General text.")
+    assert result.source == "llm" and result.text.startswith("General text.")
 
 
 def test_unknown_class_raises():
@@ -128,19 +165,20 @@ def test_same_outcome_gives_the_same_notes():
     assert image_notes(probs_with(0.91, 0.05), centred_map()) == image_notes(probs_with(0.97, 0.01), centred_map())
 
 
-def test_other_telescope_note_reaches_the_prompt_and_the_fallback():
+def test_other_telescope_note_reaches_the_description_and_the_fallback():
     notes = image_notes(probs_with(0.9, 0.05), centred_map(), other_telescope=True)
-    user = build_messages(CLASS_NAMES[5], False, (), notes)[1]["content"]
-    assert "Notes about this image" in user and "another telescope" in user
+    assert describe(CLASS_NAMES[5], False, api_key="k", call=fake_reply("text"), notes=notes).text.startswith(
+        OTHER_TELESCOPE_NOTE)
     fallback = describe(CLASS_NAMES[5], False, notes=notes)
     assert fallback.text.startswith(OTHER_TELESCOPE_NOTE)
 
 
-def test_notes_are_sent_to_the_model():
-    call = fake_reply("text")
+def test_notes_about_the_image_are_added_to_the_description():
     notes = image_notes(probs_with(0.6, 0.3), centred_map())
-    describe(CLASS_NAMES[5], False, api_key="k", call=call, notes=notes)
-    assert all(n in call.messages[1]["content"] for n in notes)
+    for result in (describe(CLASS_NAMES[5], False, api_key="k", call=fake_reply("text"), notes=notes),
+                   describe(CLASS_NAMES[5], False, notes=notes)):
+        assert "About this image: " + " ".join(notes) in result.text
+        assert result.text.endswith(LOOK_FOR[CLASS_NAMES[5]])
 
 
 def test_an_empty_grad_cam_map_gives_no_location_note():
@@ -162,14 +200,12 @@ def test_greyscale_note_reaches_the_prompt():
     assert any("greyscale" in n for n in notes)
     assert "in the centre" in notes[-1]
     assert not any("greyscale" in n for n in image_notes(probs_with(0.9, 0.05), centred_map()))
-    user = build_messages(CLASS_NAMES[5], False, (), notes)[1]["content"]
-    assert "greyscale" in user
+    assert "greyscale" in describe(CLASS_NAMES[5], False, api_key="k", call=fake_reply("text"), notes=notes).text
 
 
-def test_prompt_forbids_describing_the_image_beyond_the_notes():
-    assert "do not mention any colours of this image" in SYSTEM_PROMPT
-    assert "do not use the words confirm" in SYSTEM_PROMPT
-    assert "which features drove or guided the prediction" in SYSTEM_PROMPT
+def test_prompt_keeps_the_model_to_the_general_description():
+    assert "Do not write about any particular image" in SYSTEM_PROMPT
+    assert "do not explain their names unless the notes do" in SYSTEM_PROMPT
 
 
 def test_grad_cam_note_does_not_claim_where_the_galaxy_is():
