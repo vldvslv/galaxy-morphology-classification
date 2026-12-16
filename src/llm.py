@@ -44,7 +44,8 @@ SYSTEM_PROMPT = (
 )
 # A general description must not talk about the image or the classifier; an answer that does is not used.
 OFF_TOPIC = re.compile(r"grad-?cam|classifier|predict|confiden|\b(this|the) (image|photo|picture)\b"
-                       r"|gr[ae]y ?scale|monochrome|black[- ]and[- ]white|\bmodel\b", re.IGNORECASE)
+                       r"|gr[ae]y ?scale|monochrome|black[- ]and[- ]white|\bmodel\b"
+                       r"|\b(the|these|reference) notes\b", re.IGNORECASE)
 
 
 @dataclass

@@ -99,6 +99,7 @@ def test_the_request_does_not_depend_on_the_image():
     "Grad-CAM highlights the centre.",
     "In this photo the arms are blue.",
     "The classifier focused on the core.",
+    "Well-known examples mentioned in the notes are NGC 1300 and NGC 1365.",
 ])
 def test_an_answer_about_the_image_or_the_classifier_is_not_used(answer):
     result = describe(CLASS_NAMES[3], False, api_key="k", call=fake_reply(answer))
