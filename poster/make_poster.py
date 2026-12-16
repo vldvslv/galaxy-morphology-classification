@@ -17,7 +17,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 import qrcode  # noqa: E402
-from matplotlib.patches import FancyBboxPatch  # noqa: E402
+from matplotlib.patches import FancyArrowPatch, FancyBboxPatch  # noqa: E402
 from PIL import Image  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -118,12 +118,14 @@ heading(L, 0.49, "Method")
 steps = ["Image 224×224", "Flips, rotation ±180°,\nzoom (training only)", "MobileNetV2 / VGG16\n(ImageNet weights)",
          "GlobalAvgPool →\nDropout 0.3 → Dense(10)", "Class + confidence\n+ Grad-CAM"]
 for i, text in enumerate(steps):
-    y = 0.455 - i * 0.034
-    fig.patches.append(FancyBboxPatch((L + 0.07, y - 0.024), 0.3, 0.026, boxstyle="round,pad=0.003",
+    y = 0.459 - i * 0.034  # top of the box; boxes are 0.022 high, so the arrows get a visible gap
+    fig.patches.append(FancyBboxPatch((L + 0.07, y - 0.022), 0.3, 0.022, boxstyle="round,pad=0.003",
                                       transform=fig.transFigure, facecolor="white", edgecolor=ACCENT, lw=1.4))
-    fig.text(L + 0.22, y - 0.011, text, ha="center", va="center", fontsize=10, color=INK)
+    fig.text(L + 0.22, y - 0.011, text, ha="center", va="center", fontsize=9.5, color=INK)
     if i < len(steps) - 1:
-        fig.text(L + 0.22, y - 0.0275, "↓", ha="center", va="center", fontsize=11, color=ACCENT)
+        fig.patches.append(FancyArrowPatch((L + 0.22, y - 0.0255), (L + 0.22, y - 0.0305),
+                                           transform=fig.transFigure, arrowstyle="-|>", mutation_scale=9,
+                                           color=ACCENT, lw=1.4))
 body(L, 0.29,
      "Stage 1: frozen backbone, train the head (Adam 1e-3).\n"
      "Stage 2: fine-tune the top blocks (1e-4 / 1e-5), BatchNorm frozen.\n"
