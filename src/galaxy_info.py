@@ -9,15 +9,6 @@ pages and the other references listed in SOURCES.
 
 from src.config import CLASS_NAMES
 
-COMMON_FACTS = (
-    "The images are 256x256 pixel colour cut-outs from the DECaLS survey (DECam Legacy Survey, "
-    "part of the DESI Legacy Imaging Surveys), with the g, r and z bands shown as blue, green and "
-    "red and the galaxy in the centre. In these colours, blue light comes mostly from young, hot "
-    "stars in star-forming regions, and yellow-red light mostly from older stars; dust can also "
-    "make light look redder. The class labels come from votes of Galaxy Zoo volunteers "
-    "(Galaxy Zoo DECaLS)."
-)
-
 FACTS = {
     "Disturbed Galaxies": (
         "A galaxy whose shape is distorted or lopsided, but with no clearly separate second "
