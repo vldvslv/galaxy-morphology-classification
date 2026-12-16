@@ -44,7 +44,10 @@ SYSTEM_PROMPT = (
     "describe what this particular image looks like beyond those notes; if the notes say that the image "
     "is greyscale, do not mention any colours of this image. "
     "The Grad-CAM map only shows where the classifier looked; never say that it confirms or proves "
-    "that a feature (a bar, arms, a bulge) is present, and do not use the words confirm, confirms or confirming."
+    "that a feature (a bar, arms, a bulge) is present, and do not use the words confirm, confirms or confirming. "
+    "Do not say why the classifier chose the class, which features drove or guided the prediction, or what "
+    "is typical for a class in a Grad-CAM map; the note about the map only tells where it is strongest. "
+    "Do not explain the names of example galaxies unless the notes do."
 )
 
 
@@ -95,8 +98,7 @@ def image_notes(probabilities, heatmap, other_telescope=False, greyscale=False):
         return tuple(notes + other_note(other_telescope))
     row, col = np.unravel_index(np.argmax(cam), cam.shape)
     centre = all(abs(i - (n - 1) / 2) <= n / 6 for i, n in [(row, cam.shape[0]), (col, cam.shape[1])])
-    notes.append("The Grad-CAM map (where the classifier looked) is strongest in the centre of the image, "
-                 "where the galaxy is."
+    notes.append("The Grad-CAM map (where the classifier looked) is strongest in the centre of the image."
                  if centre else
                  "The Grad-CAM map is strongest away from the centre of the image, so the model may "
                  "also have used something next to the galaxy.")

@@ -34,7 +34,8 @@ FACTS = {
         "gas out into long tidal tails and bridges, and the collision often triggers bursts of "
         "star formation. Stars themselves almost never collide, because the distances between "
         "them are huge. Look for: two bright cores close together, tails, shells or overlapping "
-        "discs. Examples: the Antennae Galaxies (NGC 4038/4039) and the Mice Galaxies (NGC 4676)."
+        "discs. Examples: the Antennae Galaxies (NGC 4038/4039) and the Mice Galaxies (NGC 4676), "
+        "both named after their long tidal tails (like insect antennae and mouse tails)."
     ),
     "Round Smooth Galaxies": (
         "A smooth, nearly circular galaxy with no spiral arms or disc features, the shape of "

@@ -169,3 +169,9 @@ def test_greyscale_note_reaches_the_prompt():
 def test_prompt_forbids_describing_the_image_beyond_the_notes():
     assert "do not mention any colours of this image" in SYSTEM_PROMPT
     assert "do not use the words confirm" in SYSTEM_PROMPT
+    assert "which features drove or guided the prediction" in SYSTEM_PROMPT
+
+
+def test_grad_cam_note_does_not_claim_where_the_galaxy_is():
+    # The map can be strongest in the centre even when the galaxy is elsewhere in the frame.
+    assert not any("where the galaxy is" in n for n in image_notes(probs_with(0.9, 0.05), centred_map(3, 4)))
