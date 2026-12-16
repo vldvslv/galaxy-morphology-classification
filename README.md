@@ -84,7 +84,7 @@ raw RGB image 224×224 (0..255)
   fine-tunes it with a small learning rate (1e-4 for MobileNetV2, 1e-5 for VGG16). The BatchNorm layers of
   MobileNetV2 stay frozen (VGG16 has none).
 - **Class weights** (`balanced`) compensate for the imbalance (Cigar Shaped has only 233 training images).
-- **No leakage:** duplicates removed, overlapping neighbours kept in one split (see above).
+- **No leakage:** duplicates removed, neighbours closer than 60 arcsec kept in one split (see above).
 - **Callbacks:** EarlyStopping on validation loss (best weights restored), ReduceLROnPlateau,
   ModelCheckpoint and BackupAndRestore on Google Drive, CSVLogger.
 - The best epoch and every setting were chosen on the **validation** set; the **test** set was evaluated once per model.
@@ -134,7 +134,7 @@ All figures are in `reports/figures/`; the numbers are in `reports/*_test_metric
    Galaxy photos work best when the galaxy is small and centred, as in the training cut-outs (for example a
    256×256 cut-out from the Legacy Surveys viewer at 0.262 arcsec per pixel).
 3. **Result:** a preview, the predicted class, the confidence in %, the top-3 classes with probability bars,
-   a warning when the confidence is below 50 %, a warning when the photo comes from another telescope,
+   a warning when the confidence is below 50 %, a warning when the photo does not look like the training cut-outs (for example a photo from another telescope),
    and the Grad-CAM map.
 4. **Description:** the galaxy type and its well-known examples from a language model (or a pre-written text),
    followed by notes about this image and what to look for, added by the app.
@@ -329,7 +329,7 @@ Without the file the app still works and shows the pre-written descriptions.
 python -m pytest -q
 ```
 
-132 tests (about 1–3 minutes on a laptop CPU, most of it for the tests with the trained model):
+133 tests (about 1–3 minutes on a laptop CPU, most of it for the tests with the trained model):
 
 - `tests/test_predict.py` – output format, probabilities sum to 1, top-k order, greyscale/RGBA/non-square
   inputs, clear errors for wrong types and too small images, the trained model on real data;
@@ -423,8 +423,10 @@ To deploy your own copy: fork the repository, sign in at https://share.streamlit
   things imprecisely. About the picture itself it only knows a few coarse notes (confidence level, second class,
   where Grad-CAM points, other telescope, greyscale), not what the galaxy looks like in detail, so similar images
   get the same text.
-- **Neighbour grouping stops at 60 arcsec.** A cut-out is 67 arcsec wide, so the few pairs 60–67 arcsec
-  apart overlap by a thin edge and may still land in different splits.
+- **Neighbour grouping stops at 60 arcsec.** Most cut-outs are 67 arcsec wide (0.262 arcsec/px), but 820 are
+  134 arcsec wide (0.524 arcsec/px), and square cut-outs also overlap along the diagonal. 20 pairs 60–100 arcsec
+  apart therefore overlap partly and lie in different splits (11 of them touch the test set, and the two largest
+  overlaps have different labels); this concerns well under 1 % of the 2,640 test images.
 - **VGG16 was stopped by the epoch limit** (its best epoch was the last one, 43), so it might improve a little
   with more epochs; the limit was the same for both models to keep the comparison fair.
 - **Results depend on one split and one run.** No cross-validation; GPU training is not bit-for-bit
