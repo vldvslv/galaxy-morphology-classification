@@ -244,7 +244,7 @@ or reasons for the prediction.
   and names the other likely classes; a note when the photo seems to come from another telescope; a paragraph
   *About this image* with a few coarse notes (`image_notes`): the confidence level in four buckets (below 50 %,
   50–70 %, 70–90 %, 90 % or more), the second most likely class if its probability is at least 15 %, whether the
-  Grad-CAM map is strongest in the centre or away from it, and whether the image is greyscale; and finally what
+  Grad-CAM map is strongest in the central part (the middle third) or away from it, and whether the image is greyscale; and finally what
   to look for in an image of this class (from the pre-written texts).
 - **Caching:** the request depends only on the class, so each general text is generated once per class and cached
   (`st.cache_data`), which keeps the free API limit safe. The cache key also contains the instructions, the model
