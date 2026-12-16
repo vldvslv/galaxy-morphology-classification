@@ -140,28 +140,41 @@ def choose_image():
     if "source" not in st.session_state:
         st.session_state.source = None
 
-    def uploaded():
-        st.session_state.source = "upload"
+    def show(source):
+        st.session_state.source = source
 
     left, right = st.columns([2, 3], gap="large")
     with left:
         st.subheader("1. Upload an image")
         upload = st.file_uploader("A colour image of a galaxy (JPG, JPEG or PNG)",
-                                  type=["jpg", "jpeg", "png"], key="upload", on_change=uploaded)
+                                  type=["jpg", "jpeg", "png"], key="upload", on_change=show, args=("upload",))
         st.caption("Works best with Galaxy10-style cut-outs: the galaxy in the centre of a square "
                    "image from a survey telescope. Galaxy photos from other telescopes (Hubble, JWST, "
                    "ground-based) are classified too, but less reliably.")
+        if upload is not None and st.session_state.source not in (None, "upload"):
+            # An example is shown; on_change only fires for a new file, so offer the way back.
+            st.button("Show my upload", on_click=show, args=("upload",))
     with right:
         st.subheader("...or click an example")
         examples = sorted(EXAMPLES_DIR.glob("*.jpg"))
+        # On a phone Streamlit stacks columns, so ten full-width examples would push the result
+        # far down; keep five small examples per row there.
+        st.markdown("""<style>
+@media (max-width: 640px) {
+  .st-key-examples [data-testid="stHorizontalBlock"] { flex-wrap: nowrap !important; gap: 0.3rem; }
+  .st-key-examples [data-testid="stColumn"] { min-width: 0 !important; width: 20% !important; flex: 1 1 0 !important; }
+  .st-key-examples button p { font-size: 0.7rem; }
+}
+</style>""", unsafe_allow_html=True)
+        examples_box = st.container(key="examples")
         for row in range(0, len(examples), 5):
-            columns = st.columns(5)
+            columns = examples_box.columns(5)
             for column, path in zip(columns, examples[row:row + 5]):
                 class_id = int(path.name.split("_")[0])
                 with column:
                     st.image(str(path), width="stretch")
-                    if st.button(SHORT_NAMES[class_id], key=f"ex_{path.name}", width="stretch"):
-                        st.session_state.source = path.name
+                    st.button(SHORT_NAMES[class_id], key=f"ex_{path.name}", width="stretch",
+                              on_click=show, args=(path.name,))
 
     source = st.session_state.source
     if source == "upload" and upload is not None:
