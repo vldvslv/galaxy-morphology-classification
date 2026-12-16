@@ -6,7 +6,8 @@ Two ImageNet-pretrained convolutional networks, **MobileNetV2** and **VGG16**, a
 the Galaxy10 DECaLS dataset and compared. The chosen model runs in a **Streamlit** app that also
 shows a **Grad-CAM** map of what the network looked at, writes a short **description of the galaxy
 type with a language model**, and **refuses images that are not galaxies**. Galaxy photos from other
-telescopes (Hubble, JWST, ground-based) are recognised as galaxies too and classified with a warning.
+telescopes (Hubble, JWST, ground-based) are recognised as galaxies too; a warning is shown when only the
+second check for such photos accepts them.
 
 **Author:** Vladyslav Kovalenko (UID 48995) · individual project for the Deep Learning course (lab
 instructor Suneet Kumar Gupta), 2026/27.
@@ -127,7 +128,8 @@ All figures are in `reports/figures/`; the numbers are in `reports/*_test_metric
 
 1. **Choose an image:** upload a JPG/JPEG/PNG file (16-bit PNGs are scaled to 8 bits) or click one of ten example
    galaxies (one test image per class, `app/examples/`); after an example, *Show my upload* returns to the own file.
-2. **Checks:** empty, damaged, non-image, too small or too large files are stopped with *"This file cannot be
+2. **Checks:** files over 10 MB are refused by the upload box itself; empty, damaged, non-image, too small or
+   too large (in pixels) files are stopped with *"This file cannot be
    used"*, images that are not galaxies with *"This does not look like a galaxy image"*, each with a short reason.
    Galaxy photos work best when the galaxy is small and centred, as in the training cut-outs (for example a
    256×256 cut-out from the Legacy Surveys viewer at 0.262 arcsec per pixel).
