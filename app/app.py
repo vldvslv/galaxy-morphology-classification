@@ -20,8 +20,8 @@ if str(REPO_ROOT) not in sys.path:
 from src.config import CLASS_NAMES, MODELS_DIR, REPORTS_DIR, SHORT_NAMES  # noqa: E402
 from src.explain import analyse, overlay_heatmap  # noqa: E402
 from src.galaxy_info import FACTS  # noqa: E402
-from src.llm import (DEFAULT_MODEL, LOW_CONFIDENCE, SYSTEM_PROMPT, describe, image_notes, is_greyscale,  # noqa: E402
-                     is_low_confidence)
+from src.llm import (DEFAULT_MODEL, LOW_CONFIDENCE, SYSTEM_PROMPT, describe, fallback_description,  # noqa: E402
+                     general_text, image_notes, is_greyscale, is_low_confidence)
 from src.ood import (NOT_A_GALAXY, OTHER_TELESCOPE, GalaxyDetector, InvalidImageError,  # noqa: E402
                      OtherTelescopeCheck, assess, open_upload)
 from src.predict import load_model, preprocess_image  # noqa: E402
@@ -100,38 +100,36 @@ def analyse_bytes(data):
     }
 
 
-class FallbackUsed(Exception):
-    """Raised inside the cached function so that fallback texts are never cached."""
-
-    def __init__(self, description):
-        super().__init__(description.note)
-        self.description = description
+class NoGeneralText(Exception):
+    """Raised inside the cached function so that a failed request is never cached."""
 
 
 @st.cache_data(show_spinner=False, ttl=7 * 24 * 3600)
-def llm_description(class_name, low_confidence, alternatives, notes, prompt, model, facts):
-    """Cached per class, alternatives and coarse image notes, so each text is generated once.
+def llm_general_text(class_name, prompt, model, facts):
+    """The general paragraphs of one class, generated once and cached.
 
     prompt (the system prompt), model and facts (the reference notes of the
     class) are only part of the cache key: when the instructions, the model or
-    the notes change, the old texts are not reused.
+    the notes change, the old texts are not reused. Nothing about the uploaded
+    image is in the request, so one text per class is enough.
 
     Streamlit does not cache a call that raises, so after a failed request
-    (no key, rate limit, network) the next visitor gets a new attempt.
+    (no key, rate limit, network, an answer that is not used) the next visitor
+    gets a new attempt.
     """
-    description = describe(class_name, low_confidence, alternatives, notes=notes,
-                            api_key=get_secret("GROQ_API_KEY"), model=model)
-    if description.source != "llm":
-        raise FallbackUsed(description)
-    return description
+    text, note = general_text(class_name, api_key=get_secret("GROQ_API_KEY"), model=model)
+    if text is None:
+        raise NoGeneralText(note)
+    return text
 
 
 def get_description(class_name, low_confidence, alternatives, notes):
     try:
-        return llm_description(class_name, low_confidence, alternatives, notes, SYSTEM_PROMPT,
-                               get_secret("GROQ_MODEL", DEFAULT_MODEL), FACTS[class_name])
-    except FallbackUsed as fallback:
-        return fallback.description
+        general = llm_general_text(class_name, SYSTEM_PROMPT, get_secret("GROQ_MODEL", DEFAULT_MODEL),
+                                   FACTS[class_name])
+    except NoGeneralText as failed:
+        return fallback_description(class_name, low_confidence, str(failed), alternatives, notes)
+    return describe(class_name, low_confidence, alternatives, notes=notes, general=general)
 
 
 # ---------------------------------------------------------------- page parts
@@ -148,7 +146,7 @@ def choose_image():
         st.subheader("1. Upload an image")
         upload = st.file_uploader("A colour image of a galaxy (JPG, JPEG or PNG)",
                                   type=["jpg", "jpeg", "png"], key="upload", on_change=show, args=("upload",))
-        st.caption("Works best with Galaxy10-style cut-outs: the galaxy in the centre of a square "
+        st.caption("Works best with Galaxy10-style cut-outs: a small galaxy in the centre of a square "
                    "image from a survey telescope. Galaxy photos from other telescopes (Hubble, JWST, "
                    "ground-based) are classified too, but less reliably.")
         if upload is not None and st.session_state.source not in (None, "upload"):
@@ -160,13 +158,13 @@ def choose_image():
         # On a phone Streamlit stacks columns, so ten full-width examples would push the result
         # far down; keep five small examples per row there.
         st.markdown("""<style>
+.st-key-examples button p, .st-key-examples button .stMarkdownEllipsis {
+  line-height: 1.15; white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
 @media (max-width: 640px) {
   .st-key-examples [data-testid="stHorizontalBlock"] { flex-wrap: nowrap !important; gap: 0.3rem; }
   .st-key-examples [data-testid="stColumn"] { min-width: 0 !important; width: 20% !important; flex: 1 1 0 !important; }
   .st-key-examples button { padding: 4px 2px !important; }
-  .st-key-examples button p, .st-key-examples button .stMarkdownEllipsis {
-    font-size: 0.7rem; line-height: 1.15; white-space: normal !important; overflow: visible !important;
-    text-overflow: clip !important; }
+  .st-key-examples button p { font-size: 0.7rem; }
 }
 </style>""", unsafe_allow_html=True)
         examples_box = st.container(key="examples")
@@ -195,7 +193,9 @@ def show_rejection(result, label):
         st.markdown(
             "The classifier only knows ten kinds of galaxies, so instead of guessing a class for this "
             "picture the app stops here. Try one of the example images, or a galaxy cut-out from a sky "
-            "survey (for example the [Legacy Surveys viewer](https://www.legacysurvey.org/viewer)).")
+            "survey in which the galaxy is small and centred, as in the training images (for example a "
+            "256×256 cut-out from the [Legacy Surveys viewer](https://www.legacysurvey.org/viewer) at "
+            "0.262 arcsec per pixel; zoomed-in views where the galaxy fills the frame are often rejected).")
         st.caption("If this is a real galaxy photo from another telescope: such photos are accepted when the "
                    "galaxy sits on dark sky. Close-ups in which the galaxy fills the whole frame are often "
                    "rejected; a version with more sky around the galaxy may work.")
@@ -242,8 +242,9 @@ def show_description(class_name, low_confidence, alternatives, notes):
     for paragraph in description.text.split("\n\n"):
         st.write(paragraph)
     if description.source == "llm":
-        st.caption(f"Written by a language model ({get_secret('GROQ_MODEL', DEFAULT_MODEL)} via Groq) "
-                   "from short reference notes about each class. It can still make mistakes.")
+        st.caption(f"The general part is written by a language model ({get_secret('GROQ_MODEL', DEFAULT_MODEL)} "
+                   "via Groq) from short reference notes about each class and can still contain mistakes; the "
+                   "warnings, the notes about this image and what to look for are added by the app.")
     else:
         st.info(f"Pre-written description shown. {description.note}")
 
