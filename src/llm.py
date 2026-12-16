@@ -95,18 +95,17 @@ def image_notes(probabilities, heatmap, other_telescope=False, greyscale=False):
         return tuple(notes + other_note(other_telescope))
     row, col = np.unravel_index(np.argmax(cam), cam.shape)
     centre = all(abs(i - (n - 1) / 2) <= n / 6 for i, n in [(row, cam.shape[0]), (col, cam.shape[1])])
-    notes.append("The Grad-CAM map (where the classifier looked) is strongest in the centre of the image."
+    notes.append("The Grad-CAM map (where the classifier looked) is strongest in the central part of the image."
                  if centre else
-                 "The Grad-CAM map is strongest away from the centre of the image.")
+                 "The Grad-CAM map is strongest away from the central part of the image.")
     return tuple(notes + other_note(other_telescope))
 
 
 def other_note(other_telescope):
     if not other_telescope:
         return []
-    return ["The photo looks like a galaxy photo from another telescope (for example Hubble, "
-            "JWST or a ground-based telescope), not like the DECaLS cut-outs the classifier "
-            "was trained on."]
+    return ["The photo does not look like the DECaLS cut-outs the classifier was trained on (it may come "
+            "from another telescope, for example Hubble or JWST, or have another scale or framing)."]
 
 
 def build_messages(class_name):
@@ -124,8 +123,9 @@ def build_messages(class_name):
     return [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user}]
 
 
-OTHER_TELESCOPE_NOTE = ("This photo looks like it comes from another telescope than the survey images "
-                        "the classifier was trained on, so the class is less reliable.")
+OTHER_TELESCOPE_NOTE = ("This photo does not look like the Galaxy10 DECaLS cut-outs the classifier was trained "
+                        "on (it may come from another telescope or have another scale or framing), so the class "
+                        "is less reliable.")
 
 
 def compose(class_name, general, low_confidence, alternatives=(), notes=()):
@@ -133,8 +133,8 @@ def compose(class_name, general, low_confidence, alternatives=(), notes=()):
     parts = []
     if low_confidence:
         others = f" Other likely classes: {', '.join(alternatives)}." if alternatives else ""
-        parts.append("The classifier is not sure about this image, so treat the class below as a "
-                     "best guess rather than a firm answer." + others)
+        parts.append("The classifier is not sure about this image, so treat the predicted class "
+                     "as a best guess rather than a firm answer." + others)
     if any("another telescope" in n for n in notes):
         parts.append(OTHER_TELESCOPE_NOTE)
     parts.append(general.strip())

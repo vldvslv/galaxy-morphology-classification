@@ -166,8 +166,8 @@ def test_second_class_is_named_only_when_it_is_likely():
 
 
 def test_notes_say_where_the_grad_cam_map_is_strongest():
-    assert "in the centre" in image_notes(probs_with(0.9, 0.05), centred_map(3, 4))[-1]
-    assert "away from the centre" in image_notes(probs_with(0.9, 0.05), centred_map(0, 6))[-1]
+    assert "in the central part" in image_notes(probs_with(0.9, 0.05), centred_map(3, 4))[-1]
+    assert "away from the central part" in image_notes(probs_with(0.9, 0.05), centred_map(0, 6))[-1]
 
 
 def test_same_outcome_gives_the_same_notes():
@@ -208,7 +208,7 @@ def test_greyscale_images_are_detected():
 def test_greyscale_note_reaches_the_prompt():
     notes = image_notes(probs_with(0.9, 0.05), centred_map(), greyscale=True)
     assert any("greyscale" in n for n in notes)
-    assert "in the centre" in notes[-1]
+    assert "in the central part" in notes[-1]
     assert not any("greyscale" in n for n in image_notes(probs_with(0.9, 0.05), centred_map()))
     assert "greyscale" in describe(CLASS_NAMES[5], False, api_key="k", call=fake_reply("text"), notes=notes).text
 
