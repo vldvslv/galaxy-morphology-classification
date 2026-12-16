@@ -125,8 +125,8 @@ All figures are in `reports/figures/`; the numbers are in `reports/*_test_metric
 
 `app/app.py` (Streamlit). The page has two main blocks, **Result** and **Description**:
 
-1. **Choose an image:** upload a JPG/JPEG/PNG file or click one of ten example galaxies (one test image per class,
-   `app/examples/`).
+1. **Choose an image:** upload a JPG/JPEG/PNG file (16-bit PNGs are scaled to 8 bits) or click one of ten example
+   galaxies (one test image per class, `app/examples/`); after an example, *Show my upload* returns to the own file.
 2. **Checks:** empty, damaged, non-image, too small or too large files are stopped with *"This file cannot be
    used"*, images that are not galaxies with *"This does not look like a galaxy image"*, each with a short reason.
 3. **Result:** a preview, the predicted class, the confidence in %, the top-3 classes with probability bars,
@@ -230,7 +230,8 @@ is built, well-known examples, and what to look for in the image (`src/llm.py`).
   (set in the Streamlit secrets as `GROQ_MODEL`).
 - **Grounding:** the request contains short reference notes about the predicted class (`src/galaxy_info.py`),
   checked against the Galaxy Zoo DECaLS paper, NASA and ESA/Hubble pages (listed in `SOURCES` there).
-  The model is told to use only these facts and not to mention any others.
+  The model is told to use only these facts and not to mention any others. It is also told not to say why the
+  classifier chose the class or which features drove the prediction: Grad-CAM only shows where it looked.
 - **Uncertainty:** when the confidence is below 50 %, the request says so and lists the other likely classes;
   the description then starts by saying that the classifier is unsure.
 - **This image:** the request also carries a few coarse notes about the uploaded image (`image_notes`): the
@@ -323,13 +324,13 @@ Without the file the app still works and shows the pre-written descriptions.
 python -m pytest -q
 ```
 
-120 tests (about 1–3 minutes on a laptop CPU, most of it for the tests with the trained model):
+123 tests (about 1–3 minutes on a laptop CPU, most of it for the tests with the trained model):
 
 - `tests/test_predict.py` – output format, probabilities sum to 1, top-k order, greyscale/RGBA/non-square
   inputs, clear errors for wrong types and too small images, the trained model on real data;
 - `tests/test_data.py` – duplicate groups, dropping conflicting copies, the group-aware split keeps
   neighbours together, has the right sizes and is reproducible;
-- `tests/test_inputs.py` – empty, non-image, damaged, too small and too large files, EXIF rotation, flat images, the detector
+- `tests/test_inputs.py` – empty, non-image, damaged, too small and too large files, EXIF rotation, 16-bit PNGs, flat images, the detector
   (threshold, save/load), the Grad-CAM pass gives the same probabilities as the model,
   **every example galaxy is accepted and classified correctly**, **real pictures (dog, cat, room, painting, chest X-ray,
   text document, screenshot) and synthetic images are rejected**;
@@ -339,7 +340,8 @@ python -m pytest -q
   **the real non-galaxy photos are still rejected with the second chance**, RGBA/greyscale/palette PNGs;
 - `tests/test_llm.py` – fallback without a key, on rate limit, network errors and empty answers; the prompt
   contains the notes and the uncertainty; the low-confidence threshold; the bucketed notes about the image
-  (confidence level, second class, Grad-CAM focus, other telescope) reach the prompt and the fallback;
+  (confidence level, second class, Grad-CAM focus, other telescope) reach the prompt and the fallback; the prompt
+  forbids describing the image beyond the notes and explaining the prediction;
 - `tests/test_secrets.py` – no Groq key in any file git would commit, `.streamlit/secrets.toml` is ignored,
   the app reads the key from the secrets.
 
