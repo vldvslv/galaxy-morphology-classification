@@ -91,7 +91,24 @@ def open_upload(data):
         raise InvalidImageError(
             f"The image is too small ({image.size[0]}x{image.size[1]} pixels); "
             f"both sides must be at least {MIN_IMAGE_SIDE} pixels.")
-    return image.convert("RGB")
+    return to_8bit(image).convert("RGB")
+
+
+def to_8bit(image):
+    """Scale 16-bit and 32-bit single-channel images (common for astronomy PNGs) to 8 bits.
+
+    PIL's convert("RGB") clips such pixels at 255 instead of scaling them,
+    so a 16-bit galaxy would turn into a white square.
+    """
+    if image.mode not in ("I", "I;16", "I;16L", "I;16B", "I;16N", "F"):
+        return image
+    pixels = np.asarray(image, dtype=np.float64)
+    low, high = float(pixels.min()), float(pixels.max())
+    if image.mode != "F" and low >= 0 and high <= 65535:
+        scaled = pixels / 257.0  # the full 16-bit range, as image viewers show it
+    else:
+        scaled = (pixels - low) / max(high - low, 1e-12) * 255.0
+    return Image.fromarray(np.clip(np.round(scaled), 0, 255).astype(np.uint8))
 
 
 def blank_image_reason(image):

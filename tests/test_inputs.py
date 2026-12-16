@@ -86,6 +86,13 @@ def test_valid_image_is_opened_as_rgb(mode):
     assert image.mode == "RGB" and image.size == (64, 80)
 
 
+def test_16_bit_greyscale_png_is_scaled_not_clipped():
+    grey = np.linspace(0, 255, 64 * 80).reshape(80, 64).astype(np.uint8)
+    image = open_upload(to_bytes(Image.fromarray(grey.astype(np.uint16) * 257)))
+    assert image.mode == "RGB" and image.size == (64, 80)
+    assert np.array_equal(np.asarray(image)[..., 0], grey)
+
+
 @pytest.mark.parametrize("colour", ["black", "white", (40, 90, 200)])
 def test_flat_colour_is_reported(colour):
     assert blank_image_reason(Image.new("RGB", (256, 256), colour))
@@ -177,6 +184,16 @@ def test_example_galaxies_are_accepted_and_classified(trained, path):
     result, verdict = verdict_for(trained, image)
     assert verdict.is_galaxy, verdict
     assert CLASS_NAMES[int(result.probabilities.argmax())] == CLASS_NAMES[int(path.name.split("_")[0])]
+
+
+@needs_trained
+def test_16_bit_version_of_an_example_gets_the_same_class(trained):
+    path = EXAMPLES[9]
+    grey = np.asarray(Image.open(path).convert("L"))
+    as_8bit, _ = verdict_for(trained, open_upload(to_bytes(Image.fromarray(grey))))
+    as_16bit, verdict = verdict_for(trained, open_upload(to_bytes(Image.fromarray(grey.astype(np.uint16) * 257))))
+    assert verdict.is_galaxy, verdict
+    assert int(as_16bit.probabilities.argmax()) == int(as_8bit.probabilities.argmax())
 
 
 @needs_trained
