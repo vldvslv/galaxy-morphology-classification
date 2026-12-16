@@ -9,6 +9,9 @@ pandas==2.2.3
 matplotlib==3.10.0
 pillow==11.3.0
 pytest==8.4.2
+# Notebooks 05 and 06 (non-galaxy images); Colab has tensorflow-datasets but not importlib_resources
+tensorflow-datasets==4.9.10
+importlib_resources==7.1.0
 # Web app and poster
 streamlit==1.68.0
 qrcode==8.2
