@@ -213,8 +213,8 @@ def show_result(result, label):
         st.markdown(f"### {CLASS_NAMES[best]}")
         st.metric("Confidence", f"{confidence:.1%}")
     if result["other_telescope"]:
-        st.warning("This looks like a galaxy photo from another telescope, not like the DECaLS survey "
-                   "cut-outs the model was trained on (other resolution, colours or framing). The class "
+        st.warning("This photo does not look like the Galaxy10 DECaLS cut-outs the model was trained on "
+                   "(it may come from another telescope or have another scale, colours or framing). The class "
                    "is a rough guess and the confidence can be misleading.")
     if is_low_confidence(confidence):
         st.warning(f"Low confidence (below {LOW_CONFIDENCE:.0%}): the model is unsure, look at the "
