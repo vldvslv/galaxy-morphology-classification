@@ -277,7 +277,8 @@ def show_about():
   X-rays, text, screenshots, synthetic pictures).
 {other_line}- **Hardest classes:** Disturbed and Unbarred Loose Spiral; Edge-on with and without bulge are often
   confused with each other.
-- **Description:** a language model (Groq) writes it from verified notes; without it a pre-written text is shown.
+- **Description:** a language model (Groq) writes the general part from verified notes and the app adds the notes
+  about this image; without the language model a pre-written text is shown.
 """
         )
     st.caption("For academic use only. A student project for the Deep Learning course; the predictions "
