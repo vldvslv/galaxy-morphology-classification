@@ -97,8 +97,7 @@ def image_notes(probabilities, heatmap, other_telescope=False, greyscale=False):
     centre = all(abs(i - (n - 1) / 2) <= n / 6 for i, n in [(row, cam.shape[0]), (col, cam.shape[1])])
     notes.append("The Grad-CAM map (where the classifier looked) is strongest in the centre of the image."
                  if centre else
-                 "The Grad-CAM map is strongest away from the centre of the image, so the model may "
-                 "also have used something next to the galaxy.")
+                 "The Grad-CAM map is strongest away from the centre of the image.")
     return tuple(notes + other_note(other_telescope))
 
 
