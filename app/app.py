@@ -163,7 +163,10 @@ def choose_image():
 @media (max-width: 640px) {
   .st-key-examples [data-testid="stHorizontalBlock"] { flex-wrap: nowrap !important; gap: 0.3rem; }
   .st-key-examples [data-testid="stColumn"] { min-width: 0 !important; width: 20% !important; flex: 1 1 0 !important; }
-  .st-key-examples button p { font-size: 0.7rem; }
+  .st-key-examples button { padding: 4px 2px !important; }
+  .st-key-examples button p, .st-key-examples button .stMarkdownEllipsis {
+    font-size: 0.7rem; line-height: 1.15; white-space: normal !important; overflow: visible !important;
+    text-overflow: clip !important; }
 }
 </style>""", unsafe_allow_html=True)
         examples_box = st.container(key="examples")
