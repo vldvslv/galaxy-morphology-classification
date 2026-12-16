@@ -71,7 +71,7 @@ def picture(path, rect, title=None):
 
 
 def qr_image(url):
-    q = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_M, box_size=10, border=2)
+    q = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_M, box_size=10, border=4)
     q.add_data(url)
     q.make(fit=True)
     return np.asarray(q.make_image(fill_color="black", back_color="white").convert("RGB"))
@@ -188,7 +188,7 @@ body(R, 0.098,
      "clean split. Limits: subtle classes,\n"
      "volunteer labels; other telescopes: rough.", size=10)
 for i, (url, label) in enumerate([(APP_URL, "App"), (REPO_URL, "GitHub")]):
-    ax = fig.add_axes([R + 0.275 + i * 0.09, 0.03, 0.08, 0.08 * 11.69 / 16.54])
+    ax = fig.add_axes([R + 0.275 + i * 0.088, 0.03, 0.084, 0.084 * 11.69 / 16.54])
     ax.imshow(qr_image(url), interpolation="nearest")
     ax.axis("off")
     ax.set_title(label, fontsize=10, color=INK, pad=2)
