@@ -314,8 +314,7 @@ else:
         with description_column:
             st.header("Description")
             low = is_low_confidence(confidence)
-            # The alternatives only matter when the model is unsure; leaving them out otherwise
-            # keeps the number of different (cached) requests small.
+            # The alternatives only matter when the model is unsure, so they are shown only then.
             show_description(CLASS_NAMES[best], low, [CLASS_NAMES[i] for i in order[1:3]] if low else [],
                              image_notes(result["probabilities"], result["heatmap"], result["other_telescope"],
                                          result["greyscale"]))
