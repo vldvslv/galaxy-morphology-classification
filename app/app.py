@@ -196,9 +196,11 @@ def show_rejection(result, label):
             "survey in which the galaxy is small and centred, as in the training images (for example a "
             "256×256 cut-out from the [Legacy Surveys viewer](https://www.legacysurvey.org/viewer) at "
             "0.262 arcsec per pixel; zoomed-in views where the galaxy fills the frame are often rejected).")
-        st.caption("If this is a real galaxy photo from another telescope: such photos are accepted when the "
-                   "galaxy sits on dark sky. Close-ups in which the galaxy fills the whole frame are often "
-                   "rejected; a version with more sky around the galaxy may work.")
+        st.caption("If this is a real galaxy photo from another telescope: such photos are accepted only when "
+                   "at least 30 % of the image border is dark sky and the second check also recognises the "
+                   "photo as a galaxy, so some real galaxy photos are still rejected. Close-ups in which the "
+                   "galaxy fills the whole frame are rejected most often; a version with more sky around the "
+                   "galaxy may work.")
 
 
 def show_result(result, label):
