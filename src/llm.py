@@ -66,11 +66,11 @@ def is_greyscale(pixels):
 
 
 def image_notes(probabilities, heatmap, other_telescope=False, greyscale=False):
-    """A few coarse, checkable facts about one image for the language model.
+    """A few coarse, checkable facts about one image.
 
-    The values are put into a few buckets on purpose: the same notes (and the
-    same cached description) then fit many images, so the free API limit is not
-    used up, and the model gets nothing it could over-interpret.
+    The app adds them after the general text; they are not sent to the language
+    model. The values are put into a few buckets on purpose, so the notes stay
+    short and cannot over-state what the classifier saw.
     """
     from src.config import CLASS_NAMES
 

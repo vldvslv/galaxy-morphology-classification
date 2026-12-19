@@ -205,7 +205,7 @@ def test_greyscale_images_are_detected():
     assert not is_greyscale(colour)
 
 
-def test_greyscale_note_reaches_the_prompt():
+def test_greyscale_note_reaches_the_description():
     notes = image_notes(probs_with(0.9, 0.05), centred_map(), greyscale=True)
     assert any("greyscale" in n for n in notes)
     assert "in the central part" in notes[-1]
