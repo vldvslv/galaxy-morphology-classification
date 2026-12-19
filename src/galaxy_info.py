@@ -2,7 +2,9 @@
 
 FACTS are given to the language model as the only material it may rely on,
 so that it does not invent details. FALLBACK_DESCRIPTIONS are shown when the
-language model is not available (no API key, no network, rate limit).
+language model is not available (no API key, no network, rate limit) or its
+answer is empty or not used. Their last paragraph (what to look for in the
+image) is added to every description, also to the one from the language model.
 Both were checked against the Galaxy Zoo DECaLS paper, NASA and ESA/Hubble
 pages and the other references listed in SOURCES.
 """

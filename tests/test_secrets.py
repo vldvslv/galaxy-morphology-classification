@@ -34,7 +34,7 @@ def test_local_secrets_file_is_ignored_by_git():
     assert result.returncode == 0
 
 
-def test_app_reads_the_key_from_secrets_only():
+def test_app_reads_the_key_through_get_secret():
     source = (REPO_ROOT / "app" / "app.py").read_text(encoding="utf-8")
     assert 'get_secret("GROQ_API_KEY")' in source
     assert not KEY_PATTERN.search(source.encode())
