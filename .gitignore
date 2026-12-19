@@ -25,7 +25,7 @@ data/raw/
 checkpoints/
 *.weights.h5
 
-# Secrets for the web app (added later)
+# Secrets for the web app (local only, see README)
 .streamlit/secrets.toml
 .env
 

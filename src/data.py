@@ -124,8 +124,9 @@ def angular_separation_arcsec(ra1, dec1, ra2, dec2):
 def positional_duplicate_pairs(ra, dec, radius_arcsec):
     """Pairs (i, j), i < j, of catalogue entries closer than `radius_arcsec` on the sky.
 
-    A Galaxy10 cut-out is 256 px * 0.262 arcsec/px = 67 arcsec wide, so two
-    entries closer than that show overlapping parts of the sky (the same
+    Most Galaxy10 cut-outs are 256 px * 0.262 arcsec/px = 67 arcsec wide (820
+    have 0.524 arcsec/px, i.e. 134 arcsec), so two entries closer than about
+    67 arcsec show overlapping parts of the sky (the same
     galaxy, or two neighbours that appear in each other's image). The search
     sorts by declination, so only neighbours inside the declination window
     are compared.
