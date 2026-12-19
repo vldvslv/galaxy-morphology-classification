@@ -56,8 +56,8 @@ labelled by Galaxy Zoo DECaLS volunteers. The file is 2.7 GB and is **not** stor
 - 60 groups of pixel-identical images were found (61 extra copies). In **every** group the copies have
   different labels, so the correct class is unknown; all 121 images of these groups were removed.
 - 153 groups of neighbouring entries closer than 60 arcsec (about one cut-out width, 308 images) show
-  overlapping parts of the sky. They were kept, but each group is placed in a single split, so strongly
-  overlapping pictures never appear in both training and test data.
+  overlapping parts of the sky. They were kept, but each group is placed in a single split, so neighbours
+  closer than 60 arcsec never appear in both training and test data (wider overlaps: see Limitations).
 - Split 70 / 15 / 15, stratified by class, seed 42: **train 12,330 / validation 2,645 / test 2,640**.
   The indices are saved in `data/splits/splits_seed42.npz`, so the split is exactly reproducible.
 
@@ -344,7 +344,7 @@ python -m pytest -q
   ESA/Hubble, ESA/Webb, ESO and NOIRLab are accepted** (`tests/data/other_telescopes/`, CC BY 4.0),
   **the real non-galaxy photos are still rejected with the second chance**, RGBA/greyscale/palette PNGs;
 - `tests/test_llm.py` – fallback without a key, on rate limit, network errors and empty answers; the prompt
-  contains the notes and the uncertainty; the low-confidence threshold; the bucketed notes about the image
+  contains the reference notes; the uncertainty warning is added by the app; the low-confidence threshold; the bucketed notes about the image
   (confidence level, second class, Grad-CAM focus, other telescope, greyscale) are added to the description and
   the fallback; the request contains only the class and its notes; answers about the image or the classifier are
   not used;
@@ -420,9 +420,9 @@ To deploy your own copy: fork the repository, sign in at https://share.streamlit
   their archives by address, so a re-run depends on those addresses staying online (7 of 1,720 failed already).
 - **Grad-CAM is coarse** (7×7) and shows correlation, not a full explanation of the decision.
 - **The description comes from a language model.** It is grounded in checked notes, but it can still phrase
-  things imprecisely. About the picture itself it only knows a few coarse notes (confidence level, second class,
-  where Grad-CAM points, other telescope, greyscale), not what the galaxy looks like in detail, so similar images
-  get the same text.
+  things imprecisely. The language model knows nothing about the picture; the app adds only a few coarse notes
+  (confidence level, second class, where Grad-CAM points, other telescope, greyscale), not what the galaxy looks
+  like in detail, so similar images get the same text.
 - **Neighbour grouping stops at 60 arcsec.** Most cut-outs are 67 arcsec wide (0.262 arcsec/px), but 820 are
   134 arcsec wide (0.524 arcsec/px), and square cut-outs also overlap along the diagonal. 20 pairs 60–100 arcsec
   apart therefore overlap partly and lie in different splits (11 of them touch the test set, and the two largest
