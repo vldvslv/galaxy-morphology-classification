@@ -112,7 +112,7 @@ FALLBACK_DESCRIPTIONS = {
     "Round Smooth Galaxies": (
         "This looks like a smooth, round galaxy: an elliptical galaxy seen almost circular. It has "
         "no spiral arms. It consists mostly of old stars and contains little cold gas, so few new "
-        "stars form, which gives it a yellow-red colour.\n\n"
+        "stars form; such galaxies usually look yellow-red.\n\n"
         "A famous example is Messier 87 in the Virgo Cluster, a giant elliptical galaxy whose "
         "central black hole was photographed by the Event Horizon Telescope in 2019.\n\n"
         "In the image, look for light that fades smoothly and evenly from a bright centre in all "

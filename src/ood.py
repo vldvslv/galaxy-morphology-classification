@@ -23,7 +23,7 @@ The maximum softmax probability is a much weaker signal: the model can be 99 %
    the training galaxies and the distance check rejects them. A support vector
    machine on the same features, trained on such photos against everyday
    pictures and other astronomy pictures (nebulae, star clusters, planets),
-   accepts them again, but only if most of the image border is dark sky. These
+   accepts them again, but only if at least 30 % of the image border is dark sky. These
    images are classified with a warning that the class is less reliable.
    notebooks/06_other_telescopes.ipynb fits it and measures it on images that
    were not used for fitting.
