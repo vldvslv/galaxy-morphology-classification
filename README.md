@@ -253,7 +253,7 @@ or reasons for the prediction.
   used, the app shows the pre-written description of the class with the same added parts and a note. The app
   therefore always works.
 - **Key handling:** the key is read with `st.secrets` (Streamlit Cloud secrets or the local
-  `.streamlit/secrets.toml`, which is in `.gitignore`). It is never stored in the repository;
+  `.streamlit/secrets.toml`, which is in `.gitignore`), or from the `GROQ_API_KEY` environment variable. It is never stored in the repository;
   `tests/test_secrets.py` checks this.
 
 ## Repository structure
@@ -329,10 +329,10 @@ Without the file the app still works and shows the pre-written descriptions.
 python -m pytest -q
 ```
 
-133 tests (about 1–3 minutes on a laptop CPU, most of it for the tests with the trained model):
+133 tests (about 0.5–2 minutes on a laptop CPU):
 
 - `tests/test_predict.py` – output format, probabilities sum to 1, top-k order, greyscale/RGBA/non-square
-  inputs, clear errors for wrong types and too small images, the trained model on real data;
+  inputs, clear errors for wrong types and too small images, the trained model loads and gives valid output;
 - `tests/test_data.py` – duplicate groups, dropping conflicting copies, the group-aware split keeps
   neighbours together, has the right sizes and is reproducible;
 - `tests/test_inputs.py` – empty, non-image, damaged, too small and too large files, EXIF rotation, 16-bit PNGs, flat images, the detector
@@ -349,7 +349,7 @@ python -m pytest -q
   the fallback; the request contains only the class and its notes; answers about the image or the classifier are
   not used;
 - `tests/test_secrets.py` – no Groq key in any file git would commit, `.streamlit/secrets.toml` is ignored,
-  the app reads the key from the secrets.
+  the app reads the key only through `get_secret` (secrets, then the environment).
 
 The tests that need the trained model are skipped if `models/*.keras` or `models/galaxy_detector.npz` is missing.
 
